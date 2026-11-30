@@ -49,7 +49,16 @@ if (!gotLock) {
         console.error('[main] global input hook failed', error)
       }
 
-      registerGlobalShortcuts()
+      void registerGlobalShortcuts()
+        .then(({ menu, failedActions }) => {
+          if (!menu) console.warn('[main] the menu shortcut is not active')
+          if (failedActions.length > 0) {
+            console.warn('[main] some action shortcuts are not active', failedActions)
+          }
+        })
+        .catch((error) => {
+          console.error('[main] shortcut registration failed', error)
+        })
     })
     .catch((error) => {
       console.error('[main] startup failed', error)

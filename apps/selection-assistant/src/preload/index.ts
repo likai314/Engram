@@ -46,6 +46,10 @@ const api: EngramApi = {
     setApiKey: (scope: string, key: string | null) =>
       invoke<Bootstrap>('settings:apiKey:set', scope, key)
   },
+  shortcuts: {
+    pause: () => invoke<void>('shortcuts:pause'),
+    resume: () => invoke<void>('shortcuts:resume')
+  },
   history: {
     list: (query: HistoryQuery) => invoke<HistoryEntry[]>('history:list', query),
     remove: (id: string, profileId: string) =>

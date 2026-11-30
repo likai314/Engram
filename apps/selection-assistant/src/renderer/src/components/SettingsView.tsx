@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { DEFAULT_MENU_SHORTCUT } from '../../../shared/actions'
 import type { Bootstrap, Profile } from '../../../shared/types'
 import { copyText, errorText, unwrap } from '../lib'
 
@@ -38,8 +39,7 @@ function GlobalApiCard({
   bootstrap,
   onBootstrap,
   onNotice
-}: SettingsViewProps): React.JSX.Element {
-  const [baseUrl, setBaseUrl] = useState(bootstrap.global.apiBaseUrl)
+}: SettingsViewProps): React.JSX.Element {  const [baseUrl, setBaseUrl] = useState(bootstrap.global.apiBaseUrl)
   const [model, setModel] = useState(bootstrap.global.apiModel)
   const [keyInput, setKeyInput] = useState('')
   const [saving, setSaving] = useState(false)
@@ -161,6 +161,143 @@ function GlobalApiCard({
           key 只保存在本机，不会下发到界面进程，也不会导出。
         </span>
       </div>
+    </SettingsCard>
+  )
+}
+
+function acceleratorFromEvent(event: KeyboardEvent): string | null {
+  if (['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) return null
+
+  let key: string
+  if (event.key === ' ' || event.key === 'Space') key = 'Space'
+  else if (/^[a-z]$/i.test(event.key)) key = event.key.toUpperCase()
+  else if (/^[0-9]$/.test(event.key)) key = event.key
+  else if (/^F([1-9]|1[0-9]|2[0-4])$/i.test(event.key)) key = event.key.toUpperCase()
+  else return null
+
+  const modifiers: string[] = []
+  if (event.ctrlKey) modifiers.push('Control')
+  if (event.altKey) modifiers.push('Alt')
+  if (event.shiftKey) modifiers.push('Shift')
+  if (event.metaKey) modifiers.push('Super')
+
+  if (modifiers.length === 0 && !/^F\d+$/.test(key)) return null
+
+  const accelerator = [...modifiers, key].join('+')
+  if (accelerator === 'Alt+F4' || accelerator === 'Alt+Space') return null
+  return accelerator
+}
+
+function ShortcutCard({
+  bootstrap,
+  onBootstrap,
+  onNotice
+}: SettingsViewProps): React.JSX.Element {
+  const [recording, setRecording] = useState(false)
+  const [shortcut, setShortcut] = useState(bootstrap.global.menuShortcut)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    setShortcut(bootstrap.global.menuShortcut)
+  }, [bootstrap.global.menuShortcut])
+
+  useEffect(() => {
+    if (!recording) return
+    void window.engram.shortcuts.pause()
+    return () => {
+      void window.engram.shortcuts.resume()
+    }
+  }, [recording])
+
+  useEffect(() => {
+    if (!recording) return
+
+    function onKeyDown(event: KeyboardEvent): void {
+      event.preventDefault()
+      event.stopPropagation()
+
+      if (event.key === 'Escape') {
+        setRecording(false)
+        return
+      }
+
+      const accelerator = acceleratorFromEvent(event)
+      if (accelerator) {
+        setShortcut(accelerator)
+        setRecording(false)
+      }
+    }
+
+    function onBlur(): void {
+      setRecording(false)
+    }
+
+    window.addEventListener('keydown', onKeyDown, true)
+    window.addEventListener('blur', onBlur)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      window.removeEventListener('blur', onBlur)
+    }
+  }, [recording])
+
+  async function save(): Promise<void> {
+    if (saving || recording) return
+    setSaving(true)
+    try {
+      const next = unwrap(
+        await window.engram.settings.updateGlobal({ menuShortcut: shortcut })
+      )
+      onBootstrap(next)
+      onNotice('快捷键已更新')
+    } catch (error) {
+      onNotice(errorText(error))
+      try {
+        onBootstrap(unwrap(await window.engram.bootstrap()))
+      } catch {
+        // Keep the current view if the refresh also fails.
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <SettingsCard
+      title="快捷键"
+      description="呼出划词窗口的组合键。录制时全局快捷键会暂时停用，避免误触。"
+    >
+      <div className="shortcut-row">
+        <div className={`shortcut-value ${recording ? 'recording' : ''}`}>
+          {recording ? (
+            <span>按下组合键…（Esc 取消）</span>
+          ) : (
+            shortcut
+              .split('+')
+              .map((part, index) => <kbd key={`${part}-${index}`}>{part}</kbd>)
+          )}
+        </div>
+        <button className="btn btn-ghost" onClick={() => setRecording((value) => !value)}>
+          {recording ? '取消录制' : '录制'}
+        </button>
+        <button
+          className="btn btn-ghost"
+          onClick={() => setShortcut(DEFAULT_MENU_SHORTCUT)}
+          disabled={recording}
+        >
+          恢复默认
+        </button>
+        <button
+          className="btn btn-primary"
+          onClick={() => void save()}
+          disabled={saving || recording}
+        >
+          {saving ? '保存中…' : '保存快捷键'}
+        </button>
+      </div>
+      <p className="hint">
+        默认 {DEFAULT_MENU_SHORTCUT}；需要 Ctrl/Alt/Shift 组合或 F1–F24。动作键仍为
+        Ctrl+Alt+1–5。
+      </p>
     </SettingsCard>
   )
 }
@@ -529,6 +666,7 @@ export function SettingsView({
 
       <div className="settings-stack">
         <GlobalApiCard bootstrap={bootstrap} onBootstrap={onBootstrap} onNotice={onNotice} />
+        <ShortcutCard bootstrap={bootstrap} onBootstrap={onBootstrap} onNotice={onNotice} />
         <ProfileCard bootstrap={bootstrap} onBootstrap={onBootstrap} onNotice={onNotice} />
         <DataCard bootstrap={bootstrap} onBootstrap={onBootstrap} onNotice={onNotice} />
         <AboutCard bootstrap={bootstrap} />

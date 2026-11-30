@@ -27,6 +27,10 @@ export interface EngramApi {
     updateProfile(profileId: string, patch: ProfileSettingsPatch): Promise<IpcResult<Bootstrap>>
     setApiKey(scope: string, key: string | null): Promise<IpcResult<Bootstrap>>
   }
+  shortcuts: {
+    pause(): Promise<IpcResult<void>>
+    resume(): Promise<IpcResult<void>>
+  }
   history: {
     list(query: HistoryQuery): Promise<IpcResult<HistoryEntry[]>>
     remove(id: string, profileId: string): Promise<IpcResult<void>>

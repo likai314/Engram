@@ -149,7 +149,7 @@ export function registerIpc(): void {
     return getBootstrap()
   })
 
-  handle<Bootstrap>('settings:global:update', (_event, patchArg) => {
+  handle<Bootstrap>('settings:global:update', async (_event, patchArg) => {
     const patch = asRecord(patchArg, 'patch')
     const next: GlobalSettingsPatch = {}
 
@@ -158,6 +158,18 @@ export function registerIpc(): void {
 
     const model = asOptionalString(patch.apiModel, 'apiModel', 200)
     if (model !== undefined) next.apiModel = model
+
+    const menuShortcut = asOptionalString(patch.menuShortcut, 'menuShortcut', 100)
+    if (menuShortcut !== undefined) {
+      const trimmed = menuShortcut.trim()
+      const conflicts = ACTIONS.some(
+        (action) => action.shortcut?.toLowerCase() === trimmed.toLowerCase()
+      )
+      if (trimmed && conflicts) {
+        throw new AppError('SHORTCUT_IN_USE', 'The shortcut is already used by an action')
+      }
+      next.menuShortcut = menuShortcut
+    }
 
     if (patch.autoIconEnabled !== undefined) {
       next.autoIconEnabled = asBoolean(patch.autoIconEnabled, 'autoIconEnabled')
@@ -170,7 +182,22 @@ export function registerIpc(): void {
       next.pausedUntil = patch.pausedUntil as number | null
     }
 
+    const shortcutChanged = next.menuShortcut !== undefined
+    const previousShortcut = shortcutChanged ? (await getGlobalSettings()).menuShortcut : null
+
     updateGlobalSettings(next)
+
+    if (shortcutChanged) {
+      const registration = await registerGlobalShortcuts()
+      if (!registration.menu) {
+        updateGlobalSettings({
+          menuShortcut: previousShortcut ?? DEFAULT_MENU_SHORTCUT
+        })
+        await registerGlobalShortcuts()
+        throw new AppError('SHORTCUT_IN_USE', 'The shortcut could not be registered')
+      }
+    }
+
     return getBootstrap()
   })
 
@@ -201,6 +228,14 @@ export function registerIpc(): void {
     }
     await setApiKey(scope, typeof keyArg === 'string' ? keyArg : null)
     return getBootstrap()
+  })
+
+  handle<void>('shortcuts:pause', () => {
+    unregisterGlobalShortcuts()
+  })
+
+  handle<void>('shortcuts:resume', async () => {
+    await registerGlobalShortcuts()
   })
 
   handle<HistoryEntry[]>('history:list', (_event, queryArg) => {

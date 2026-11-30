@@ -712,6 +712,26 @@ code {
   min-width: 0;
 }
 
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shortcut-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 130px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.shortcut-value.recording {
+  color: var(--accent-strong);
+}
+
 .divider {
   height: 1px;
   margin: 18px 0;
