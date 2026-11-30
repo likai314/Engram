@@ -2,7 +2,7 @@
 
 Windows 划词翻译和写作助手。在任意应用里选中文字，按全局热键呼出浮窗，按需翻译、语法订正、表达润色或解释用法；结果按本地 Profile 隔离保存。
 
-**Status:** MVP core. Global hotkeys, the popup, five actions, history, and export/import are implemented. Real-application selection capture still needs manual verification. The automatic selection icon is not wired yet.
+**Status:** MVP core. Global hotkeys, the popup, five actions, history (new entries for grammar/polish only), and export/import are implemented. Real-application selection capture still needs manual verification. The automatic selection icon is not wired yet.
 
 ## Stack
 
@@ -135,12 +135,12 @@ Capture flow:
 
 ## Privacy
 
-Selected text is sent only to the OpenAI-compatible endpoint configured in Settings. History stays in the local SQLite database. There is no telemetry.
+Selected text is sent only to the OpenAI-compatible endpoint configured in Settings. New grammar correction and polish entries stay in the local SQLite database; new translations and usage explanations are not recorded. Older translation and explanation entries remain visible and exportable. There is no telemetry.
 
 ## Verification
 
 - `npm run typecheck` passes.
-- `npm test`: 43 tests pass.
+- `npm test`: 45 tests pass.
 - `npm run build` passes.
 - Headless smoke test: profile creation, API configuration, mock streaming, and history persistence.
 - Manual capture verification is still needed in Chrome/Edge, Teams, WeChat, Outlook, and VS Code chat.
@@ -161,4 +161,4 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 - [ ] Try a word and a paragraph; confirm the word response shows the English definition before the Chinese one.
 - [ ] For grammar and polish, check the clean “最终结果” first; expand “查看差异” to see the marked changes.
 - [ ] For grammar and polish, check both “copy result only” and “copy result + explanation”.
-- [ ] Check Settings → History for the captured entries.
+- [ ] Check Settings → History; new entries are recorded for grammar correction and polish only, while older translation/explanation entries still appear.

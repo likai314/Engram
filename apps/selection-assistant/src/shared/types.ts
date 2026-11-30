@@ -80,6 +80,12 @@ export interface RunRequest {
   text: string
 }
 
+export interface RunResult {
+  resultText: string
+  model: string
+  historyId: string | null
+}
+
 export interface IpcError {
   code: string
   message: string

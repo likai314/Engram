@@ -6,7 +6,7 @@ import type { AppPage, PopupOpenPayload } from '../shared/types'
 const POPUP_WIDTH = 440
 const DEFAULT_POPUP_HEIGHT = 360
 const MIN_POPUP_HEIGHT = 240
-const MAX_POPUP_HEIGHT = 520
+const MAX_POPUP_HEIGHT = 560
 
 let mainWindow: BrowserWindow | null = null
 let popupWindow: BrowserWindow | null = null

@@ -129,7 +129,7 @@ export function HistoryView({
       <header className="page-header">
         <div>
           <h1>历史</h1>
-          <p className="muted">每个 Profile 的历史独立保存，只在本机。</p>
+          <p className="muted">每个 Profile 的历史独立保存；新记录只包含语法订正和表达润色。</p>
         </div>
         <div className="history-filters">
           <input
@@ -170,7 +170,7 @@ export function HistoryView({
               <p className="muted">
                 {debouncedQuery || actionId
                   ? '换个关键词或动作筛选试试。'
-                  : '在任意应用里选中文字，按 Ctrl+Alt+D 开始。'}
+                  : '新的语法订正和表达润色会记录在这里。在任意应用里选中文字，按菜单快捷键开始。'}
               </p>
             </div>
           ) : (

@@ -13,7 +13,8 @@ import type {
   LlmChunkEvent,
   PopupOpenPayload,
   ProfileSettingsPatch,
-  RunRequest
+  RunRequest,
+  RunResult
 } from '../shared/types'
 
 function invoke<T>(channel: string, ...args: unknown[]): Promise<IpcResult<T>> {
@@ -56,7 +57,7 @@ const api: EngramApi = {
       invoke<void>('history:remove', id, profileId)
   },
   llm: {
-    run: (request: RunRequest) => invoke<HistoryEntry>('llm:run', request),
+    run: (request: RunRequest) => invoke<RunResult>('llm:run', request),
     abort: (requestId: string) => invoke<void>('llm:abort', requestId),
     onChunk: (listener: (event: LlmChunkEvent) => void) =>
       subscribe<LlmChunkEvent>('llm:chunk', listener)

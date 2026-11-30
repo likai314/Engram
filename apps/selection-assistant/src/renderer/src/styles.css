@@ -1230,19 +1230,20 @@ code {
 .popup-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 5px;
+  padding: 7px 12px;
 }
 
 .action-button {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 7px 9px;
+  gap: 0;
+  padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 8px;
   background: #171b24;
   color: var(--text);
+  line-height: 1.25;
   text-align: left;
   transition:
     border-color 0.15s ease,
@@ -1269,13 +1270,13 @@ code {
 }
 
 .action-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .action-desc {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 9px;
 }
 
 .popup-copy-actions {

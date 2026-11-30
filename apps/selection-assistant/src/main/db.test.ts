@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { ExportData } from '../shared/types'
 import { EngramDb } from './db'
 
 let db: EngramDb
@@ -31,7 +32,7 @@ describe('profiles', () => {
     const profile = db.createProfile('A')
     db.addHistory({
       profileId: profile.id,
-      actionId: 'translate-zh',
+      actionId: 'grammar',
       sourceText: 'hello',
       resultText: '你好',
       model: 'mock'
@@ -50,7 +51,7 @@ describe('history', () => {
 
     db.addHistory({
       profileId: a.id,
-      actionId: 'translate-zh',
+      actionId: 'grammar',
       sourceText: 'hello',
       resultText: '你好',
       model: 'mock'
@@ -64,14 +65,14 @@ describe('history', () => {
     const profile = db.createProfile('A')
     const first = db.addHistory({
       profileId: profile.id,
-      actionId: 'translate-zh',
+      actionId: 'grammar',
       sourceText: 'hello world',
       resultText: '你好，世界',
       model: 'mock'
     })
     db.addHistory({
       profileId: profile.id,
-      actionId: 'grammar',
+      actionId: 'polish',
       sourceText: 'This are wrong',
       resultText: 'This is wrong',
       model: 'mock'
@@ -85,6 +86,33 @@ describe('history', () => {
     expect(db.listHistory(profile.id)).toHaveLength(1)
     expect(db.exportData('all', profile.id, '0.1.0').profiles[0].history).toHaveLength(1)
   })
+
+  it('keeps legacy translation and explanation history', () => {
+    const profile = db.createProfile('A')
+    for (const actionId of ['translate-zh', 'explain', 'grammar', 'polish']) {
+      db.addHistory({
+        profileId: profile.id,
+        actionId,
+        sourceText: `${actionId} source`,
+        resultText: `${actionId} result`,
+        model: 'mock'
+      })
+    }
+
+    const listed = db.listHistory(profile.id)
+    expect(listed).toHaveLength(4)
+    expect(listed.map((entry) => entry.actionId)).toEqual(
+      expect.arrayContaining(['translate-zh', 'explain', 'grammar', 'polish'])
+    )
+
+    const exported = db.exportData('all', profile.id, '0.1.0')
+    expect(exported.profiles[0].history.map((entry) => entry.actionId)).toEqual([
+      'translate-zh',
+      'explain',
+      'grammar',
+      'polish'
+    ])
+  })
 })
 
 describe('export and import', () => {
@@ -92,7 +120,7 @@ describe('export and import', () => {
     const profile = db.createProfile('迁移')
     db.addHistory({
       profileId: profile.id,
-      actionId: 'translate-zh',
+      actionId: 'grammar',
       sourceText: 'hello',
       resultText: '你好',
       model: 'mock'
@@ -124,11 +152,56 @@ describe('export and import', () => {
     }
   })
 
+  it('imports legacy translation history', () => {
+    const createdAt = new Date().toISOString()
+    const data: ExportData = {
+      format: 'engram-selection-assistant',
+      version: 1,
+      exportedAt: createdAt,
+      appVersion: '0.1.0',
+      profiles: [
+        {
+          id: 'imported-profile',
+          name: '旧数据',
+          createdAt,
+          history: [
+            {
+              id: 'imported-translation',
+              actionId: 'translate-zh',
+              sourceText: 'hello',
+              resultText: '你好',
+              model: 'mock',
+              createdAt
+            },
+            {
+              id: 'imported-grammar',
+              actionId: 'grammar',
+              sourceText: 'This are wrong',
+              resultText: 'This is wrong',
+              model: 'mock',
+              createdAt
+            }
+          ]
+        }
+      ]
+    }
+
+    const summary = db.importData(data)
+    expect(summary.historyImported).toBe(2)
+    expect(summary.historySkipped).toBe(0)
+
+    const entries = db.listHistory('imported-profile')
+    expect(entries).toHaveLength(2)
+    expect(entries.map((entry) => entry.actionId)).toEqual(
+      expect.arrayContaining(['translate-zh', 'grammar'])
+    )
+  })
+
   it('renames an imported profile when its name is already taken', () => {
     const profile = db.createProfile('工作')
     db.addHistory({
       profileId: profile.id,
-      actionId: 'translate-zh',
+      actionId: 'grammar',
       sourceText: 'hello',
       resultText: '你好',
       model: 'mock'

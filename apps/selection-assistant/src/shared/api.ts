@@ -11,7 +11,8 @@ import type {
   LlmChunkEvent,
   PopupOpenPayload,
   ProfileSettingsPatch,
-  RunRequest
+  RunRequest,
+  RunResult
 } from './types'
 
 export interface EngramApi {
@@ -36,7 +37,7 @@ export interface EngramApi {
     remove(id: string, profileId: string): Promise<IpcResult<void>>
   }
   llm: {
-    run(request: RunRequest): Promise<IpcResult<HistoryEntry>>
+    run(request: RunRequest): Promise<IpcResult<RunResult>>
     abort(requestId: string): Promise<IpcResult<void>>
     onChunk(listener: (event: LlmChunkEvent) => void): () => void
   }

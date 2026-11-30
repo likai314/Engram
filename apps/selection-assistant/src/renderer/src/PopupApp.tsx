@@ -11,7 +11,7 @@ import {
   detectLanguage,
   MAX_INPUT_CHARS
 } from '../../shared/text'
-import type { HistoryEntry, PopupOpenPayload } from '../../shared/types'
+import type { PopupOpenPayload, RunResult } from '../../shared/types'
 import { DiffView } from './components/DiffView'
 import { Markdown } from './components/Markdown'
 import {
@@ -42,7 +42,7 @@ export default function PopupApp(): React.JSX.Element {
   const [streaming, setStreaming] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [errorCode, setErrorCode] = useState<string | null>(null)
-  const [entry, setEntry] = useState<HistoryEntry | null>(null)
+  const [runResult, setRunResult] = useState<RunResult | null>(null)
   const [profileId, setProfileId] = useState<string | null>(null)
   const [profileName, setProfileName] = useState('')
   const [menuShortcut, setMenuShortcut] = useState(DEFAULT_MENU_SHORTCUT)
@@ -60,7 +60,7 @@ export default function PopupApp(): React.JSX.Element {
   const actions = useMemo(() => actionsForLanguage(language), [language])
   const activeMeta = activeAction ? getAction(activeAction) : null
   const isCorrection =
-    Boolean(entry) &&
+    Boolean(runResult) &&
     (activeAction === 'grammar' || activeAction === 'polish') &&
     Boolean(result)
 
@@ -101,7 +101,7 @@ export default function PopupApp(): React.JSX.Element {
     requestRef.current = requestId
     setActiveAction(actionId)
     setResult('')
-    setEntry(null)
+    setRunResult(null)
     setStreaming(true)
     setError(null)
     setErrorCode(null)
@@ -125,7 +125,7 @@ export default function PopupApp(): React.JSX.Element {
         return
       }
 
-      setEntry(response.data)
+      setRunResult(response.data)
       setResult(response.data.resultText)
       setStreaming(false)
       requestRef.current = null
@@ -153,7 +153,7 @@ export default function PopupApp(): React.JSX.Element {
     setText(payload.text)
     textRef.current = payload.text
     setResult('')
-    setEntry(null)
+    setRunResult(null)
     setActiveAction(null)
     setStreaming(false)
     setError(payload.error)
@@ -327,7 +327,7 @@ export default function PopupApp(): React.JSX.Element {
             value={text}
             onChange={(event) => changeText(event.target.value)}
             placeholder={`选中文字后按 ${menuShortcut}，或直接在这里粘贴…`}
-            rows={result || streaming ? 1 : 3}
+            rows={3}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                 event.preventDefault()
@@ -423,7 +423,11 @@ export default function PopupApp(): React.JSX.Element {
         </div>
 
         <footer className="popup-footer">
-          <span className="hint">{entry?.model ? `模型：${entry.model}` : '历史已存本机'}</span>
+          <span className="hint">
+            {runResult?.model
+              ? `模型：${runResult.model}${runResult.historyId ? ' · 已记录' : ''}`
+              : '只记录语法订正和表达润色'}
+          </span>
           <div className="popup-footer-actions">
             {activeAction && !streaming && (
               <button className="btn btn-ghost btn-xs" onClick={() => void run(activeAction)}>

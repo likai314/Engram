@@ -2,6 +2,12 @@ import type { ActionMeta, Language } from './types'
 
 export const DEFAULT_MENU_SHORTCUT = 'Alt+Q'
 
+export const RECORDED_ACTION_IDS = ['grammar', 'polish'] as const
+
+export function isRecordedAction(actionId: string): boolean {
+  return (RECORDED_ACTION_IDS as readonly string[]).includes(actionId)
+}
+
 export const ACTIONS: ActionMeta[] = [
   {
     id: 'translate-zh',

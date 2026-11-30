@@ -19,10 +19,16 @@ import type {
   ImportResult,
   PopupOpenPayload,
   ProfileSettingsPatch,
-  RunRequest
+  RunRequest,
+  RunResult
 } from '../shared/types'
 import { captureSelection } from './capture'
-import { ACTIONS, DEFAULT_MENU_SHORTCUT, getAction } from '../shared/actions'
+import {
+  ACTIONS,
+  DEFAULT_MENU_SHORTCUT,
+  getAction,
+  isRecordedAction
+} from '../shared/actions'
 import { getDb, getDataDir, getBootstrap, getGlobalSettings, resolveApiConfig } from './storage'
 import {
   createProfile,
@@ -263,7 +269,7 @@ export function registerIpc(): void {
     notifyHistoryChanged()
   })
 
-  handle<HistoryEntry>('llm:run', async (_event, requestArg) => {
+  handle<RunResult>('llm:run', async (_event, requestArg) => {
     const request = asRecord(requestArg, 'request') as unknown as RunRequest
     const requestId = asString(request.requestId, 'requestId', 100)
     const profileId = asString(request.profileId, 'profileId', 100)
@@ -294,6 +300,10 @@ export function registerIpc(): void {
         sendToPopup('llm:chunk', { requestId, delta })
       })
 
+      if (!isRecordedAction(action.id)) {
+        return { resultText: result, model: api.model, historyId: null }
+      }
+
       const entry = getDb().addHistory({
         profileId,
         actionId: action.id,
@@ -302,7 +312,7 @@ export function registerIpc(): void {
         model: api.model
       })
       notifyHistoryChanged()
-      return entry
+      return { resultText: result, model: api.model, historyId: entry.id }
     } finally {
       activeRequests.delete(requestId)
     }
