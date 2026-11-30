@@ -1,12 +1,12 @@
 import type { ActionMeta, Language } from './types'
 
-export const MENU_SHORTCUT = 'Control+Alt+D'
+export const DEFAULT_MENU_SHORTCUT = 'Alt+Q'
 
 export const ACTIONS: ActionMeta[] = [
   {
     id: 'translate-zh',
     label: '译成中文',
-    description: '中文译文 + 英文释义',
+    description: '译文 + 英文释义',
     appliesTo: ['en', 'mixed', 'unknown'],
     shortcut: 'Control+Alt+1',
     order: 1,

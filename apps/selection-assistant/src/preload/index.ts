@@ -64,6 +64,7 @@ const api: EngramApi = {
     consume: () => invoke<PopupOpenPayload | null>('popup:consume'),
     onOpen: (listener: (payload: PopupOpenPayload) => void) =>
       subscribe<PopupOpenPayload>('popup:open', listener),
+    resize: (height: number) => invoke<void>('popup:resize', height),
     close: () => invoke<void>('popup:close'),
     openMain: (page?: AppPage) => invoke<void>('popup:openMain', page)
   },

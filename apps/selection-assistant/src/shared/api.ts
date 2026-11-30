@@ -42,6 +42,7 @@ export interface EngramApi {
   popup: {
     consume(): Promise<IpcResult<PopupOpenPayload | null>>
     onOpen(listener: (payload: PopupOpenPayload) => void): () => void
+    resize(height: number): Promise<IpcResult<void>>
     close(): Promise<IpcResult<void>>
     openMain(page?: AppPage): Promise<IpcResult<void>>
   }

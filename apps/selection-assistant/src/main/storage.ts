@@ -1,7 +1,7 @@
 import { app, safeStorage } from 'electron'
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { ACTIONS } from '../shared/actions'
+import { ACTIONS, DEFAULT_MENU_SHORTCUT } from '../shared/actions'
 import type {
   Bootstrap,
   GlobalSettings,
@@ -196,6 +196,12 @@ export function updateGlobalSettings(patch: GlobalSettingsPatch): void {
     database.setSetting(GLOBAL_SCOPE, 'autoIconEnabled', patch.autoIconEnabled ? 'true' : 'false')
   }
 
+  if (patch.menuShortcut !== undefined) {
+    const shortcut = patch.menuShortcut.trim()
+    if (shortcut) database.setSetting(GLOBAL_SCOPE, 'shortcut.menu', shortcut)
+    else database.deleteSetting(GLOBAL_SCOPE, 'shortcut.menu')
+  }
+
   if (patch.pausedUntil !== undefined) {
     if (patch.pausedUntil === null) database.deleteSetting(GLOBAL_SCOPE, 'pausedUntil')
     else database.setSetting(GLOBAL_SCOPE, 'pausedUntil', String(patch.pausedUntil))
@@ -235,6 +241,7 @@ export async function getGlobalSettings(): Promise<GlobalSettings> {
     apiModel: database.getSetting(GLOBAL_SCOPE, 'api.model') || DEFAULT_MODEL,
     hasApiKey: Boolean(storedKey.value || envKey),
     apiKeyUnreadable: storedKey.unreadable,
+    menuShortcut: database.getSetting(GLOBAL_SCOPE, 'shortcut.menu') || DEFAULT_MENU_SHORTCUT,
     lastProfileId: database.getSetting(GLOBAL_SCOPE, 'lastProfileId'),
     autoIconEnabled: database.getSetting(GLOBAL_SCOPE, 'autoIconEnabled') !== 'false',
     pausedUntil: pausedUntil && pausedUntil > Date.now() ? pausedUntil : null

@@ -35,6 +35,7 @@ export interface GlobalSettings {
   apiModel: string
   hasApiKey: boolean
   apiKeyUnreadable: boolean
+  menuShortcut: string
   lastProfileId: string | null
   autoIconEnabled: boolean
   pausedUntil: number | null
@@ -89,6 +90,7 @@ export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: IpcError 
 export interface GlobalSettingsPatch {
   apiBaseUrl?: string
   apiModel?: string
+  menuShortcut?: string
   autoIconEnabled?: boolean
   pausedUntil?: number | null
 }

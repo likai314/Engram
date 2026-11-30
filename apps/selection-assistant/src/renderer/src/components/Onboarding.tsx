@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DEFAULT_MENU_SHORTCUT } from '../../../shared/actions'
 import { errorText } from '../lib'
 
 interface OnboardingProps {
@@ -62,7 +63,7 @@ export function Onboarding({ onCreate }: OnboardingProps): React.JSX.Element {
 
         <p className="hint">
           创建后先去设置里填 Base URL、API key 和模型名，然后选中文字按
-          <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>D</kbd> 试用。
+          <kbd>{DEFAULT_MENU_SHORTCUT}</kbd> 试用。
         </p>
       </div>
     </div>

@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { actionsForLanguage, getAction } from '../../shared/actions'
+import {
+  actionsForLanguage,
+  DEFAULT_MENU_SHORTCUT,
+  getAction
+} from '../../shared/actions'
+import { extractCorrection } from '../../shared/markdown'
 import { classifyInput, detectLanguage, MAX_INPUT_CHARS } from '../../shared/text'
 import type { HistoryEntry, PopupOpenPayload } from '../../shared/types'
 import { DiffView } from './components/DiffView'
@@ -35,18 +40,35 @@ export default function PopupApp(): React.JSX.Element {
   const [entry, setEntry] = useState<HistoryEntry | null>(null)
   const [profileId, setProfileId] = useState<string | null>(null)
   const [profileName, setProfileName] = useState('')
-  const [copied, setCopied] = useState(false)
+  const [menuShortcut, setMenuShortcut] = useState(DEFAULT_MENU_SHORTCUT)
+  const [copiedMode, setCopiedMode] = useState<'corrected' | 'all' | null>(null)
 
   const requestRef = useRef<string | null>(null)
   const lastPayloadRef = useRef<string | null>(null)
   const pendingAutoRef = useRef<{ action: string; text: string } | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
   const textRef = useRef('')
 
   const language = useMemo(() => detectLanguage(text), [text])
   const kind = useMemo(() => classifyInput(text), [text])
   const actions = useMemo(() => actionsForLanguage(language), [language])
   const activeMeta = activeAction ? getAction(activeAction) : null
+  const isCorrection =
+    Boolean(entry) &&
+    (activeAction === 'grammar' || activeAction === 'polish') &&
+    Boolean(result)
+
+  function correctionTargetTitles(): string[] {
+    return activeAction === 'grammar' ? ['改后', '修正后'] : ['润色后', '润色']
+  }
+
+  function correctionCopy(): { corrected: string; withNotes: string } | null {
+    if (!isCorrection || !result) return null
+    const parts = extractCorrection(result, correctionTargetTitles())
+    if (!parts.corrected) return null
+    return { corrected: parts.corrected, withNotes: parts.withNotes || parts.corrected }
+  }
 
   async function run(actionId: string, sourceOverride?: string): Promise<void> {
     const source = (sourceOverride ?? textRef.current).trim()
@@ -78,6 +100,7 @@ export default function PopupApp(): React.JSX.Element {
     setStreaming(true)
     setError(null)
     setErrorCode(null)
+    setCopiedMode(null)
 
     try {
       const response = await window.engram.llm.run({
@@ -130,7 +153,7 @@ export default function PopupApp(): React.JSX.Element {
     setStreaming(false)
     setError(payload.error)
     setErrorCode(payload.error ? 'CAPTURE_FAILED' : null)
-    setCopied(false)
+    setCopiedMode(null)
 
     if (payload.autoAction && payload.text.trim()) {
       if (profileId) {
@@ -141,14 +164,37 @@ export default function PopupApp(): React.JSX.Element {
     } else {
       pendingAutoRef.current = null
     }
-
-    window.setTimeout(() => {
-      textareaRef.current?.focus()
-    }, 30)
   }
 
   const applyPayloadRef = useRef(applyPayload)
   applyPayloadRef.current = applyPayload
+
+  useEffect(() => {
+    const card = cardRef.current
+    if (!card) return
+
+    let frame = 0
+    let lastHeight = 0
+
+    const report = (): void => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const height = Math.ceil(card.getBoundingClientRect().height + 20)
+        if (Math.abs(height - lastHeight) < 2) return
+        lastHeight = height
+        void window.engram.popup.resize(height)
+      })
+    }
+
+    const observer = new ResizeObserver(report)
+    observer.observe(card)
+    report()
+
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -166,6 +212,7 @@ export default function PopupApp(): React.JSX.Element {
         setProfileId(active.id)
         setProfileName(active.name)
       }
+      setMenuShortcut(response.data.global.menuShortcut || DEFAULT_MENU_SHORTCUT)
     })
 
     const unsubscribeOpen = window.engram.popup.onOpen((payload) => {
@@ -213,20 +260,26 @@ export default function PopupApp(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 1600)
+    if (!copiedMode) return
+    const timer = setTimeout(() => setCopiedMode(null), 1600)
     return () => clearTimeout(timer)
-  }, [copied])
+  }, [copiedMode])
 
   function changeText(value: string): void {
     setText(value)
     textRef.current = value
   }
 
-  async function copyResult(): Promise<void> {
+  async function copyCorrected(): Promise<void> {
+    const parts = correctionCopy()
+    if (!parts) return
+    if (await copyText(parts.corrected)) setCopiedMode('corrected')
+  }
+
+  async function copyAll(): Promise<void> {
     if (!result) return
-    const ok = await copyText(result)
-    setCopied(ok)
+    const value = isCorrection ? (correctionCopy()?.withNotes ?? result) : result
+    if (await copyText(value)) setCopiedMode('all')
   }
 
   function openMain(): void {
@@ -236,16 +289,14 @@ export default function PopupApp(): React.JSX.Element {
     void window.engram.popup.openMain(page)
   }
 
-  const isCorrection =
-    Boolean(entry) &&
-    (activeAction === 'grammar' || activeAction === 'polish') &&
-    Boolean(result)
-
   return (
     <div className="popup-root">
-      <div className="popup-card">
+      <div className="popup-card" ref={cardRef}>
         <header className="popup-header">
           <div className="popup-brand">
+            <span className="drag-grip" aria-hidden="true">
+              ⋮⋮
+            </span>
             <span className="brand-dot">E</span>
             <span className="popup-title">Engram</span>
             <span className="chip">{LANGUAGE_LABELS[language]}</span>
@@ -269,8 +320,8 @@ export default function PopupApp(): React.JSX.Element {
             className="popup-textarea"
             value={text}
             onChange={(event) => changeText(event.target.value)}
-            placeholder="选中文字后按 Ctrl+Alt+D，或直接在这里粘贴…"
-            rows={4}
+            placeholder={`选中文字后按 ${menuShortcut}，或直接在这里粘贴…`}
+            rows={result || streaming ? 1 : 3}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
                 event.preventDefault()
@@ -322,9 +373,22 @@ export default function PopupApp(): React.JSX.Element {
                 <span>{activeMeta?.label ?? '结果'}</span>
                 {streaming ? (
                   <span className="streaming-label">生成中…</span>
+                ) : isCorrection ? (
+                  <div className="popup-copy-actions">
+                    <button className="btn btn-ghost btn-xs" onClick={() => void copyCorrected()}>
+                      {copiedMode === 'corrected'
+                        ? '已复制'
+                        : activeAction === 'grammar'
+                          ? '复制修正结果'
+                          : '复制润色结果'}
+                    </button>
+                    <button className="btn btn-ghost btn-xs" onClick={() => void copyAll()}>
+                      {copiedMode === 'all' ? '已复制' : '复制结果+说明'}
+                    </button>
+                  </div>
                 ) : (
-                  <button className="btn btn-ghost btn-xs" onClick={() => void copyResult()}>
-                    {copied ? '已复制' : '复制'}
+                  <button className="btn btn-ghost btn-xs" onClick={() => void copyAll()}>
+                    {copiedMode === 'all' ? '已复制' : '复制'}
                   </button>
                 )}
               </div>
@@ -333,7 +397,7 @@ export default function PopupApp(): React.JSX.Element {
                   <DiffView
                     original={text}
                     result={result}
-                    targetTitles={activeAction === 'grammar' ? ['改后'] : ['润色后']}
+                    targetTitles={correctionTargetTitles()}
                   />
                 ) : (
                   <Markdown>{result}</Markdown>

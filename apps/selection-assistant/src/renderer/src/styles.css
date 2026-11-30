@@ -1047,14 +1047,12 @@ code {
 }
 
 .popup-root {
-  height: 100vh;
   padding: 10px;
 }
 
 .popup-card {
   display: flex;
   flex-direction: column;
-  height: 100%;
   border: 1px solid rgba(124, 156, 255, 0.28);
   border-radius: 16px;
   background: rgba(16, 19, 27, 0.98);
@@ -1071,6 +1069,8 @@ code {
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.015);
+  -webkit-app-region: drag;
+  user-select: none;
 }
 
 .popup-brand {
@@ -1078,6 +1078,13 @@ code {
   align-items: center;
   gap: 7px;
   min-width: 0;
+}
+
+.drag-grip {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: -2px;
+  opacity: 0.8;
 }
 
 .brand-dot {
@@ -1127,6 +1134,7 @@ code {
   width: 26px;
   height: 26px;
   font-size: 16px;
+  -webkit-app-region: no-drag;
 }
 
 .popup-input-wrap {
@@ -1163,7 +1171,7 @@ code {
 
 .popup-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 10px 12px;
 }
@@ -1199,7 +1207,7 @@ code {
 }
 
 .action-button:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+  grid-column: span 2;
 }
 
 .action-label {
@@ -1210,6 +1218,12 @@ code {
 .action-desc {
   color: var(--muted);
   font-size: 10px;
+}
+
+.popup-copy-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .popup-error {
@@ -1229,11 +1243,11 @@ code {
 
 .popup-result {
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
   min-height: 0;
   padding: 0 12px 8px;
-  overflow: auto;
+  overflow: visible;
 }
 
 .popup-result-head {
@@ -1254,6 +1268,9 @@ code {
 }
 
 .popup-result-body {
+  max-height: 170px;
+  overflow: auto;
+  padding-right: 2px;
   font-size: 13px;
 }
 
@@ -1274,11 +1291,13 @@ code {
 
 .popup-empty {
   display: flex;
-  flex: 1;
+  flex: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
+  min-height: 60px;
+  padding: 12px 0;
   color: var(--muted);
   text-align: center;
 }

@@ -22,8 +22,8 @@ import type {
   RunRequest
 } from '../shared/types'
 import { captureSelection } from './capture'
-import { getAction } from '../shared/actions'
-import { getDb, getDataDir, getBootstrap, resolveApiConfig } from './storage'
+import { ACTIONS, DEFAULT_MENU_SHORTCUT, getAction } from '../shared/actions'
+import { getDb, getDataDir, getBootstrap, getGlobalSettings, resolveApiConfig } from './storage'
 import {
   createProfile,
   deleteProfile,
@@ -39,11 +39,13 @@ import { streamCompletion } from './llm'
 import { AppError, toIpcError } from './errors'
 import { exportDataSchema } from './import-schema'
 import type { ExportData } from '../shared/types'
+import { registerGlobalShortcuts, unregisterGlobalShortcuts } from './shortcuts'
 import {
   consumePendingPopup,
   getMainWindow,
   hidePopup,
   notifyHistoryChanged,
+  resizePopup,
   sendToPopup,
   showMainWindow
 } from './windows'
@@ -279,6 +281,11 @@ export function registerIpc(): void {
   handle<CaptureResult>('capture:run', () => captureSelection())
 
   handle<PopupOpenPayload | null>('popup:consume', () => consumePendingPopup())
+
+  handle<void>('popup:resize', (_event, heightArg) => {
+    const height = asNumber(heightArg, 'height')
+    resizePopup(height)
+  })
 
   handle<void>('popup:close', () => hidePopup())
 

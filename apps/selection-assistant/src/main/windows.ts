@@ -1,13 +1,16 @@
 import { app, BrowserWindow, screen, shell } from 'electron'
 import { join } from 'node:path'
+import { uIOhook, UiohookKey } from 'uiohook-napi'
 import type { AppPage, PopupOpenPayload } from '../shared/types'
 
 const POPUP_WIDTH = 440
-const POPUP_HEIGHT = 560
-const isDev = !app.isPackaged
+const DEFAULT_POPUP_HEIGHT = 360
+const MIN_POPUP_HEIGHT = 240
+const MAX_POPUP_HEIGHT = 520
 
 let mainWindow: BrowserWindow | null = null
 let popupWindow: BrowserWindow | null = null
+let dismissHookInstalled = false
 let quitting = false
 let pendingPopup: PopupOpenPayload | null = null
 let pendingPage: AppPage | null = null
@@ -119,7 +122,7 @@ export function getMainWindow(): BrowserWindow | null {
 function createPopupWindow(): BrowserWindow {
   popupWindow = new BrowserWindow({
     width: POPUP_WIDTH,
-    height: POPUP_HEIGHT,
+    height: DEFAULT_POPUP_HEIGHT,
     show: false,
     frame: false,
     resizable: false,
@@ -146,16 +149,22 @@ function createPopupWindow(): BrowserWindow {
   popupWindow.setAlwaysOnTop(true, 'floating')
   popupWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
-  popupWindow.on('blur', () => {
-    if (!isDev) popupWindow?.hide()
-  })
-
   popupWindow.on('closed', () => {
     popupWindow = null
   })
 
+  installPopupDismissHook()
   loadPage(popupWindow, 'popup')
   return popupWindow
+}
+
+function installPopupDismissHook(): void {
+  if (dismissHookInstalled) return
+  dismissHookInstalled = true
+
+  uIOhook.on('keydown', (event) => {
+    if (event.keycode === UiohookKey.Escape && isPopupVisible()) hidePopup()
+  })
 }
 
 async function ensurePopup(): Promise<BrowserWindow> {
@@ -179,25 +188,49 @@ function positionPopup(win: BrowserWindow): void {
   const cursor = screen.getCursorScreenPoint()
   const display = screen.getDisplayNearestPoint(cursor)
   const area = display.workArea
+  const margin = 16
+  const width = Math.min(POPUP_WIDTH, area.width - margin * 2)
+  const height = Math.min(DEFAULT_POPUP_HEIGHT, area.height - margin * 2)
 
-  const x = Math.min(
-    Math.max(cursor.x + 12, area.x + 8),
-    area.x + area.width - POPUP_WIDTH - 8
-  )
-  const y = Math.min(
-    Math.max(cursor.y + 12, area.y + 8),
-    area.y + area.height - POPUP_HEIGHT - 8
+  // Default to the bottom-right corner of the active display so the popup
+  // stays out of the reading area. Once the user drags it, updates keep
+  // the window where it is.
+  const x = area.x + area.width - width - margin
+  const y = area.y + area.height - height - margin
+
+  win.setBounds({ x: Math.round(x), y: Math.round(y), width, height })
+}
+
+export function resizePopup(requestedHeight: number): void {
+  if (!popupWindow || popupWindow.isDestroyed()) return
+
+  const bounds = popupWindow.getBounds()
+  const display = screen.getDisplayMatching(bounds)
+  const area = display.workArea
+  const width = Math.min(POPUP_WIDTH, area.width - 16)
+  const height = Math.min(
+    MAX_POPUP_HEIGHT,
+    Math.max(MIN_POPUP_HEIGHT, Math.ceil(requestedHeight)),
+    area.height - 16
   )
 
-  win.setBounds({ x: Math.round(x), y: Math.round(y), width: POPUP_WIDTH, height: POPUP_HEIGHT })
+  let x = bounds.x
+  let y = bounds.y
+
+  if (x + width > area.x + area.width - 8) x = area.x + area.width - width - 8
+  if (x < area.x + 8) x = area.x + 8
+  if (y + height > area.y + area.height - 8) y = area.y + area.height - height - 8
+  if (y < area.y + 8) y = area.y + 8
+
+  popupWindow.setBounds({ x, y, width, height })
 }
 
 export async function showPopup(payload: PopupOpenPayload): Promise<void> {
   pendingPopup = payload
   const win = await ensurePopup()
-  positionPopup(win)
-  win.show()
-  win.focus()
+  const wasVisible = win.isVisible()
+  if (!wasVisible) positionPopup(win)
+  win.showInactive()
   if (!win.webContents.isDestroyed()) {
     win.webContents.send('popup:open', payload)
   }
