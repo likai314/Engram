@@ -1,6 +1,7 @@
 # User Profile
 
-> Local-only file. Copy this template to `USER.md` and fill in your details.
+> Local-only file. If `USER.md` already exists, use it; do not overwrite it.
+> Otherwise, copy this template to `USER.md` and fill in your details.
 > `USER.md` is gitignored and never committed.
 > Never store credentials, tokens, or other secrets in either file.
 

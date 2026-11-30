@@ -8,14 +8,14 @@ Engram is a monorepo of deployable apps, shared learning content, project docs, 
 
 ## Local setup
 
-Two context files are local-only and gitignored. Create them from the committed templates after cloning:
+Two context files are local-only and gitignored. If they already exist, use them and do not overwrite or recreate them. If they are missing, create them from the committed templates:
 
 ```powershell
-Copy-Item PROJECT_CONTEXT.template.md PROJECT_CONTEXT.md
-Copy-Item USER.template.md USER.md
+if (-not (Test-Path PROJECT_CONTEXT.md)) { Copy-Item PROJECT_CONTEXT.template.md PROJECT_CONTEXT.md }
+if (-not (Test-Path USER.md)) { Copy-Item USER.template.md USER.md }
 ```
 
-Fill in `PROJECT_CONTEXT.md` with project context and `USER.md` with your profile. Both files stay on your machine and are never committed.
+Fill in `PROJECT_CONTEXT.md` with project context and `USER.md` with your profile. Both files stay on your machine and are never committed. They are gitignored, so Git-aware indexing may not surface them; read them directly by path.
 
 Enable the repository's Git hooks (blocks local context files and validates commit messages):
 

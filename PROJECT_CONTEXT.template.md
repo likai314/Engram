@@ -1,6 +1,7 @@
 # Project Context
 
-> Committed template. Copy this file to `PROJECT_CONTEXT.md` and fill in the details.
+> Committed template. If `PROJECT_CONTEXT.md` already exists, use it; do not overwrite it.
+> Otherwise, copy this file to `PROJECT_CONTEXT.md` and fill in the details.
 > `PROJECT_CONTEXT.md` is local-only and gitignored.
 > Never store credentials, tokens, or sensitive personal data in either file.
 

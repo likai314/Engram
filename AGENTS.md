@@ -9,6 +9,10 @@ Keep this file short and stable. Move changing details to `docs/`, `apps/README.
 
 Engram is an English learning monorepo: deployable apps in `apps/`, shared content in `knowledge/`, and project docs in `docs/`. Content is the source of truth; apps consume it. For the project index, see `PROJECT_CONTEXT.md` (local) or `PROJECT_CONTEXT.template.md`.
 
+## Local context
+
+`PROJECT_CONTEXT.md` and `USER.md` are local-only and gitignored, so indexing tools may not list them. Check the filesystem first. If they exist, read them and do not tell the user to copy the templates. Only when they are missing, point to `PROJECT_CONTEXT.template.md` and `USER.template.md`.
+
 ## Contract
 
 1. **Monorepo.** All apps live under `apps/` in this repository. Do not create nested Git repositories or run `git init` inside `apps/`. If an app ever needs its own repository, use a submodule and record an ADR.

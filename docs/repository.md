@@ -38,3 +38,5 @@ Engram/
 ## Contracts
 
 Each app follows `apps/README.md`; learning content follows `knowledge/README.md`; documentation and ADRs follow `docs/README.md`.
+
+`PROJECT_CONTEXT.md` and `USER.md` are local-only. Check the filesystem before assuming they are missing; Git-aware indexing may not list them.
