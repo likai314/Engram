@@ -1,0 +1,371 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { actionsForLanguage, getAction } from '../../shared/actions'
+import { classifyInput, detectLanguage, MAX_INPUT_CHARS } from '../../shared/text'
+import type { HistoryEntry, PopupOpenPayload } from '../../shared/types'
+import { DiffView } from './components/DiffView'
+import { Markdown } from './components/Markdown'
+import {
+  copyText,
+  errorFromIpc,
+  errorText,
+  isApiConfigError,
+  newRequestId
+} from './lib'
+
+const LANGUAGE_LABELS: Record<string, string> = {
+  en: '英文',
+  zh: '中文',
+  mixed: '混合',
+  unknown: '未识别'
+}
+
+const KIND_LABELS: Record<string, string> = {
+  word: '单词',
+  sentence: '句子',
+  paragraph: '段落'
+}
+
+export default function PopupApp(): React.JSX.Element {
+  const [text, setText] = useState('')
+  const [result, setResult] = useState('')
+  const [activeAction, setActiveAction] = useState<string | null>(null)
+  const [streaming, setStreaming] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [errorCode, setErrorCode] = useState<string | null>(null)
+  const [entry, setEntry] = useState<HistoryEntry | null>(null)
+  const [profileId, setProfileId] = useState<string | null>(null)
+  const [profileName, setProfileName] = useState('')
+  const [copied, setCopied] = useState(false)
+
+  const requestRef = useRef<string | null>(null)
+  const lastPayloadRef = useRef<string | null>(null)
+  const pendingAutoRef = useRef<{ action: string; text: string } | null>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const textRef = useRef('')
+
+  const language = useMemo(() => detectLanguage(text), [text])
+  const kind = useMemo(() => classifyInput(text), [text])
+  const actions = useMemo(() => actionsForLanguage(language), [language])
+  const activeMeta = activeAction ? getAction(activeAction) : null
+
+  async function run(actionId: string, sourceOverride?: string): Promise<void> {
+    const source = (sourceOverride ?? textRef.current).trim()
+    if (!source) {
+      setError('先选中或粘贴一段文字。')
+      setErrorCode('EMPTY_INPUT')
+      return
+    }
+    if (source.length > MAX_INPUT_CHARS) {
+      setError(`选中内容超过 ${MAX_INPUT_CHARS.toLocaleString()} 字符，请缩小范围。`)
+      setErrorCode('INPUT_TOO_LONG')
+      return
+    }
+    if (!profileId) {
+      setError('还没有 Profile。打开主窗口创建一个。')
+      setErrorCode('PROFILE_NOT_FOUND')
+      return
+    }
+
+    if (requestRef.current) {
+      void window.engram.llm.abort(requestRef.current)
+    }
+
+    const requestId = newRequestId()
+    requestRef.current = requestId
+    setActiveAction(actionId)
+    setResult('')
+    setEntry(null)
+    setStreaming(true)
+    setError(null)
+    setErrorCode(null)
+
+    try {
+      const response = await window.engram.llm.run({
+        requestId,
+        profileId,
+        actionId,
+        text: source
+      })
+
+      if (requestRef.current !== requestId) return
+
+      if (!response.ok) {
+        setError(errorText(errorFromIpc(response.error)))
+        setErrorCode(response.error.code)
+        setStreaming(false)
+        requestRef.current = null
+        return
+      }
+
+      setEntry(response.data)
+      setResult(response.data.resultText)
+      setStreaming(false)
+      requestRef.current = null
+    } catch (err) {
+      if (requestRef.current !== requestId) return
+      setError(errorText(err))
+      setErrorCode(null)
+      setStreaming(false)
+      requestRef.current = null
+    }
+  }
+
+  const runRef = useRef(run)
+  runRef.current = run
+
+  function applyPayload(payload: PopupOpenPayload): void {
+    if (lastPayloadRef.current === payload.id) return
+    lastPayloadRef.current = payload.id
+
+    if (requestRef.current) {
+      void window.engram.llm.abort(requestRef.current)
+      requestRef.current = null
+    }
+
+    setText(payload.text)
+    textRef.current = payload.text
+    setResult('')
+    setEntry(null)
+    setActiveAction(null)
+    setStreaming(false)
+    setError(payload.error)
+    setErrorCode(payload.error ? 'CAPTURE_FAILED' : null)
+    setCopied(false)
+
+    if (payload.autoAction && payload.text.trim()) {
+      if (profileId) {
+        void run(payload.autoAction, payload.text)
+      } else {
+        pendingAutoRef.current = { action: payload.autoAction, text: payload.text }
+      }
+    } else {
+      pendingAutoRef.current = null
+    }
+
+    window.setTimeout(() => {
+      textareaRef.current?.focus()
+    }, 30)
+  }
+
+  const applyPayloadRef = useRef(applyPayload)
+  applyPayloadRef.current = applyPayload
+
+  useEffect(() => {
+    let cancelled = false
+
+    window.engram.bootstrap().then((response) => {
+      if (cancelled) return
+      if (!response.ok) {
+        setError(errorText(errorFromIpc(response.error)))
+        return
+      }
+      const active = response.data.profiles.find(
+        (profile) => profile.id === response.data.activeProfileId
+      )
+      if (active) {
+        setProfileId(active.id)
+        setProfileName(active.name)
+      }
+    })
+
+    const unsubscribeOpen = window.engram.popup.onOpen((payload) => {
+      applyPayloadRef.current(payload)
+    })
+
+    const unsubscribeChunks = window.engram.llm.onChunk((chunk) => {
+      if (chunk.requestId !== requestRef.current) return
+      setResult((current) => current + chunk.delta)
+    })
+
+    window.engram.popup.consume().then((response) => {
+      if (cancelled) return
+      if (response.ok && response.data) applyPayloadRef.current(response.data)
+    })
+
+    return () => {
+      cancelled = true
+      unsubscribeOpen()
+      unsubscribeChunks()
+      if (requestRef.current) {
+        void window.engram.llm.abort(requestRef.current)
+        requestRef.current = null
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!profileId) return
+    const pending = pendingAutoRef.current
+    if (!pending) return
+    pendingAutoRef.current = null
+    void runRef.current(pending.action, pending.text)
+  }, [profileId])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        void window.engram.popup.close()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1600)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  function changeText(value: string): void {
+    setText(value)
+    textRef.current = value
+  }
+
+  async function copyResult(): Promise<void> {
+    if (!result) return
+    const ok = await copyText(result)
+    setCopied(ok)
+  }
+
+  function openMain(): void {
+    const page = isApiConfigError(errorCode ? errorFromIpc({ code: errorCode, message: '' }) : null)
+      ? 'settings'
+      : 'history'
+    void window.engram.popup.openMain(page)
+  }
+
+  const isCorrection =
+    Boolean(entry) &&
+    (activeAction === 'grammar' || activeAction === 'polish') &&
+    Boolean(result)
+
+  return (
+    <div className="popup-root">
+      <div className="popup-card">
+        <header className="popup-header">
+          <div className="popup-brand">
+            <span className="brand-dot">E</span>
+            <span className="popup-title">Engram</span>
+            <span className="chip">{LANGUAGE_LABELS[language]}</span>
+            <span className="chip">{KIND_LABELS[kind]}</span>
+          </div>
+          <div className="popup-header-right">
+            {profileName && <span className="popup-profile">{profileName}</span>}
+            <button
+              className="icon-button popup-close"
+              title="关闭 (Esc)"
+              onClick={() => void window.engram.popup.close()}
+            >
+              ×
+            </button>
+          </div>
+        </header>
+
+        <div className="popup-input-wrap">
+          <textarea
+            ref={textareaRef}
+            className="popup-textarea"
+            value={text}
+            onChange={(event) => changeText(event.target.value)}
+            placeholder="选中文字后按 Ctrl+Alt+D，或直接在这里粘贴…"
+            rows={4}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault()
+                void run(activeAction ?? 'translate-zh')
+              }
+            }}
+          />
+          <div className="popup-input-meta">
+            <span className={text.length > MAX_INPUT_CHARS ? 'over-limit' : ''}>
+              {text.length.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()}
+            </span>
+            <span className="hint">Ctrl + Enter 执行</span>
+          </div>
+        </div>
+
+        <div className="popup-actions">
+          {actions.map((action) => (
+            <button
+              key={action.id}
+              className={`action-button ${activeAction === action.id ? 'active' : ''}`}
+              onClick={() => void run(action.id)}
+              disabled={!text.trim() || streaming}
+              title={`${action.description}${action.shortcut ? ` · ${action.shortcut.replace('Control', 'Ctrl')}` : ''}`}
+            >
+              <span className="action-label">{action.label}</span>
+              <span className="action-desc">{action.description}</span>
+            </button>
+          ))}
+        </div>
+
+        {error && (
+          <div className="popup-error">
+            <span>{error}</span>
+            {(errorCode === 'NO_API_KEY' ||
+              errorCode === 'NO_MODEL' ||
+              errorCode === 'KEY_UNREADABLE' ||
+              errorCode === 'INVALID_API_KEY') && (
+              <button className="link-button" onClick={openMain}>
+                去设置
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="popup-result">
+          {(streaming || result) && (
+            <>
+              <div className="popup-result-head">
+                <span>{activeMeta?.label ?? '结果'}</span>
+                {streaming ? (
+                  <span className="streaming-label">生成中…</span>
+                ) : (
+                  <button className="btn btn-ghost btn-xs" onClick={() => void copyResult()}>
+                    {copied ? '已复制' : '复制'}
+                  </button>
+                )}
+              </div>
+              <div className="popup-result-body">
+                {isCorrection ? (
+                  <DiffView
+                    original={text}
+                    result={result}
+                    targetTitles={activeAction === 'grammar' ? ['改后'] : ['润色后']}
+                  />
+                ) : (
+                  <Markdown>{result}</Markdown>
+                )}
+                {streaming && <span className="cursor" />}
+              </div>
+            </>
+          )}
+
+          {!streaming && !result && !error && (
+            <div className="popup-empty">
+              <div className="popup-empty-mark">⌁</div>
+              <div>选一个动作开始</div>
+              <div className="hint">翻译、语法订正、润色或解释用法</div>
+            </div>
+          )}
+        </div>
+
+        <footer className="popup-footer">
+          <span className="hint">{entry?.model ? `模型：${entry.model}` : '历史已存本机'}</span>
+          <div className="popup-footer-actions">
+            {activeAction && !streaming && (
+              <button className="btn btn-ghost btn-xs" onClick={() => void run(activeAction)}>
+                重试
+              </button>
+            )}
+            <button className="btn btn-ghost btn-xs" onClick={openMain}>
+              打开主窗口
+            </button>
+          </div>
+        </footer>
+      </div>
+    </div>
+  )
+}

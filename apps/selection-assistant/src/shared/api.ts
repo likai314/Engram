@@ -1,0 +1,57 @@
+import type {
+  AppPage,
+  Bootstrap,
+  CaptureResult,
+  ExportResult,
+  GlobalSettingsPatch,
+  HistoryEntry,
+  HistoryQuery,
+  ImportResult,
+  IpcResult,
+  LlmChunkEvent,
+  PopupOpenPayload,
+  ProfileSettingsPatch,
+  RunRequest
+} from './types'
+
+export interface EngramApi {
+  bootstrap(): Promise<IpcResult<Bootstrap>>
+  profiles: {
+    create(name: string): Promise<IpcResult<Bootstrap>>
+    rename(id: string, name: string): Promise<IpcResult<Bootstrap>>
+    remove(id: string): Promise<IpcResult<Bootstrap>>
+    switch(id: string): Promise<IpcResult<Bootstrap>>
+  }
+  settings: {
+    updateGlobal(patch: GlobalSettingsPatch): Promise<IpcResult<Bootstrap>>
+    updateProfile(profileId: string, patch: ProfileSettingsPatch): Promise<IpcResult<Bootstrap>>
+    setApiKey(scope: string, key: string | null): Promise<IpcResult<Bootstrap>>
+  }
+  history: {
+    list(query: HistoryQuery): Promise<IpcResult<HistoryEntry[]>>
+    remove(id: string, profileId: string): Promise<IpcResult<void>>
+  }
+  llm: {
+    run(request: RunRequest): Promise<IpcResult<HistoryEntry>>
+    abort(requestId: string): Promise<IpcResult<void>>
+    onChunk(listener: (event: LlmChunkEvent) => void): () => void
+  }
+  capture: {
+    run(): Promise<IpcResult<CaptureResult>>
+  }
+  popup: {
+    consume(): Promise<IpcResult<PopupOpenPayload | null>>
+    onOpen(listener: (payload: PopupOpenPayload) => void): () => void
+    close(): Promise<IpcResult<void>>
+    openMain(page?: AppPage): Promise<IpcResult<void>>
+  }
+  data: {
+    export(scope: 'all' | 'current'): Promise<IpcResult<ExportResult>>
+    import(): Promise<IpcResult<ImportResult>>
+    openDataDir(): Promise<IpcResult<void>>
+  }
+  events: {
+    onNavigate(listener: (page: AppPage) => void): () => void
+    onHistoryChanged(listener: () => void): () => void
+  }
+}
