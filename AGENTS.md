@@ -22,7 +22,7 @@ Engram is an English learning monorepo: deployable apps in `apps/`, shared conte
 
 ## Git
 
-- Use Conventional Commits with the app name as scope: `feat(vocab-trainer): ...`, `docs: ...`.
+- Follow Conventional Commits, e.g. `feat(vocab-trainer): add spaced repetition` or `chore: scaffold repository structure and conventions`. Full rules: `docs/commits.md`; `.githooks/commit-msg` enforces them.
 - One logical change per commit. Do not mix formatting or unrelated edits.
 - Do not commit or push unless explicitly asked.
 

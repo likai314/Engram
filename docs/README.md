@@ -6,6 +6,7 @@ Project-level documentation.
 |------|---------|
 | `apps.md` | Registry of all apps |
 | `repository.md` | Current repository layout |
+| `commits.md` | Commit message conventions |
 | `architecture.md` | System architecture and data flow (create when needed) |
 | `decisions/` | Architecture Decision Records (ADRs) |
 

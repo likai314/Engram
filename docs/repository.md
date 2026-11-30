@@ -14,6 +14,7 @@ Engram/
 ├── .gitignore
 ├── .gitattributes
 ├── .githooks/
+│   ├── commit-msg               # validates commit messages
 │   └── pre-commit               # blocks local-only files
 ├── apps/
 │   ├── README.md
@@ -28,6 +29,7 @@ Engram/
 ├── docs/
 │   ├── README.md
 │   ├── apps.md                  # app registry
+│   ├── commits.md               # commit message rules
 │   ├── repository.md            # this file
 │   └── decisions/               # ADRs
 └── scripts/                     # repository-level scripts

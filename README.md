@@ -17,13 +17,13 @@ Copy-Item USER.template.md USER.md
 
 Fill in `PROJECT_CONTEXT.md` with project context and `USER.md` with your profile. Both files stay on your machine and are never committed.
 
-Enable the repository's Git hooks (blocks committing the two local files):
+Enable the repository's Git hooks (blocks local context files and validates commit messages):
 
 ```powershell
 git config --local core.hooksPath .githooks
 ```
 
-On macOS/Linux, also run `chmod +x .githooks/pre-commit` once after cloning.
+On macOS/Linux, also run `chmod +x .githooks/*` once after cloning.
 
 ## Status
 
