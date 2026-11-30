@@ -135,6 +135,7 @@ function createPopupWindow(): BrowserWindow {
     backgroundColor: '#00000000',
     hasShadow: true,
     title: 'Engram',
+    icon: iconPath(),
     webPreferences: {
       preload: preloadPath(),
       contextIsolation: true,
@@ -148,6 +149,10 @@ function createPopupWindow(): BrowserWindow {
   popupWindow.setSkipTaskbar(true)
   popupWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
+  popupWindow.on('focus', () => {
+    popupWindow?.setAlwaysOnTop(true, 'screen-saver')
+  })
+
   popupWindow.on('closed', () => {
     popupWindow = null
   })
@@ -160,6 +165,23 @@ function createPopupWindow(): BrowserWindow {
 function installPopupDismissHook(): void {
   if (dismissHookInstalled) return
   dismissHookInstalled = true
+
+  uIOhook.on('mousedown', () => {
+    if (!isPopupVisible()) return
+    const bounds = popupWindow?.getBounds()
+    if (!bounds) return
+
+    const point = screen.getCursorScreenPoint()
+    const inside =
+      point.x >= bounds.x &&
+      point.x <= bounds.x + bounds.width &&
+      point.y >= bounds.y &&
+      point.y <= bounds.y + bounds.height
+
+    // Clicking elsewhere releases the temporary topmost level so the popup
+    // can be covered by other windows again.
+    if (!inside) popupWindow?.setAlwaysOnTop(false)
+  })
 
   uIOhook.on('keydown', (event) => {
     if (event.keycode === UiohookKey.Escape && isPopupVisible()) hidePopup()
@@ -229,6 +251,8 @@ export async function showPopup(payload: PopupOpenPayload): Promise<void> {
   const win = await ensurePopup()
   const wasVisible = win.isVisible()
   if (!wasVisible) positionPopup(win)
+  win.setSkipTaskbar(false)
+  win.setAlwaysOnTop(true, 'screen-saver')
   win.showInactive()
   win.moveTop()
   if (!win.webContents.isDestroyed()) {
@@ -244,6 +268,8 @@ export function consumePendingPopup(): PopupOpenPayload | null {
 
 export function hidePopup(): void {
   popupWindow?.hide()
+  popupWindow?.setSkipTaskbar(true)
+  popupWindow?.setAlwaysOnTop(false)
 }
 
 export function isPopupVisible(): boolean {
