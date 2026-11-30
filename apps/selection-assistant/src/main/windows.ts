@@ -129,7 +129,7 @@ function createPopupWindow(): BrowserWindow {
     maximizable: false,
     minimizable: false,
     fullscreenable: false,
-    alwaysOnTop: true,
+    alwaysOnTop: false,
     skipTaskbar: true,
     transparent: true,
     backgroundColor: '#00000000',
@@ -146,7 +146,6 @@ function createPopupWindow(): BrowserWindow {
 
   popupWindow.setMenu(null)
   popupWindow.setSkipTaskbar(true)
-  popupWindow.setAlwaysOnTop(true, 'floating')
   popupWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   popupWindow.on('closed', () => {
@@ -231,6 +230,7 @@ export async function showPopup(payload: PopupOpenPayload): Promise<void> {
   const wasVisible = win.isVisible()
   if (!wasVisible) positionPopup(win)
   win.showInactive()
+  win.moveTop()
   if (!win.webContents.isDestroyed()) {
     win.webContents.send('popup:open', payload)
   }

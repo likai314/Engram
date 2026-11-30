@@ -60,6 +60,7 @@ Hotkeys are global. The menu shortcut is configurable in Settings; the action sh
 ## Popup
 
 - Opens in the bottom-right corner of the active display, out of the reading area.
+- Not always on top: other windows can cover it. Click the popup to bring it back to the front, or press the menu shortcut again.
 - Drag it by the title bar; while it stays open, later updates keep the position you chose.
 - Close it with the `×` button (or `Esc`); the next summon returns to the default corner.
 - Clicking outside does not close it.
@@ -146,6 +147,7 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 ## Manual capture checklist
 
 - [ ] Select text in Chrome/Edge, press the menu shortcut (`Alt+Q` by default); the popup opens at the bottom-right of the active display.
+- [ ] Click another window over the popup; it can be covered. Click the popup to bring it back to the front.
 - [ ] Drag the popup by its title bar; the height shrinks to fit short results and scrolls long ones.
 - [ ] Confirm the popup does not steal focus from the source application.
 - [ ] Open with a word, an English sentence, and Chinese text; confirm the default action runs automatically.
