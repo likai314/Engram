@@ -35,7 +35,7 @@ $env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
 npm run setup
 ```
 
-First launch: create a local Profile, open Settings, and paste the API key. The Base URL and model are pre-filled with the DeepSeek defaults (`https://api.deepseek.com`, `deepseek-flash`). Then select text in another app and press `Ctrl+Alt+D`.
+First launch: create a local Profile, open Settings, and paste the API key. The Base URL and model are pre-filled with the DeepSeek defaults (`https://api.deepseek.com`, `deepseek-flash`). Then select text in another app and press `Alt+Q`.
 
 To run the built app instead:
 
@@ -48,14 +48,21 @@ npm start
 
 | Key | Action |
 |-----|--------|
-| `Ctrl+Alt+D` | Open the action menu |
+| `Alt+Q` | Open the action menu (customizable in Settings → 快捷键) |
 | `Ctrl+Alt+1` | Translate to Chinese |
 | `Ctrl+Alt+2` | Translate to English |
 | `Ctrl+Alt+3` | Grammar correction |
 | `Ctrl+Alt+4` | Expression polish |
 | `Ctrl+Alt+5` | Explain usage |
 
-Hotkeys are global. The defaults live in `src/shared/actions.ts`; a shortcut customization UI is not built yet.
+Hotkeys are global. The menu shortcut is configurable in Settings; the action shortcuts are fixed for now.
+
+## Popup
+
+- Opens in the bottom-right corner of the active display, out of the reading area.
+- Drag it by the title bar; while it stays open, later updates keep the position you chose.
+- Close it with the `×` button (or `Esc`); the next summon returns to the default corner.
+- Clicking outside does not close it.
 
 ## Mock LLM
 
@@ -114,12 +121,13 @@ Capture flow:
 ## Known limitations
 
 - The automatic selection icon is not implemented yet; only hotkeys are active.
+- Selecting new text does not auto-refresh an open popup until you press the menu shortcut.
 - Do not use the hotkey in a terminal. `Ctrl+C` may interrupt the running command.
 - Elevated target windows cannot be captured by a non-elevated app.
 - Some self-drawn UIs and VS Code's integrated terminal may not expose a copyable selection.
 - Clipboard restore reconstructs Electron `ClipboardItem`s; exotic custom formats may not survive.
 - There is no installer or code signing; run from source.
-- Shortcut customization is not built yet.
+- Action shortcut customization is not built yet; the menu shortcut is configurable.
 
 ## Privacy
 
@@ -128,16 +136,21 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 ## Verification
 
 - `npm run typecheck` passes.
-- `npm test`: 31 tests pass.
+- `npm test`: 36 tests pass.
 - `npm run build` passes.
 - Headless smoke test: profile creation, API configuration, mock streaming, and history persistence.
 - Manual capture verification is still needed in Chrome/Edge, Teams, WeChat, Outlook, and VS Code chat.
 
 ## Manual capture checklist
 
-- [ ] Select text in Chrome/Edge, press `Ctrl+Alt+D`; the popup shows the exact text.
+- [ ] Select text in Chrome/Edge, press the menu shortcut (`Alt+Q` by default); the popup opens at the bottom-right of the active display.
+- [ ] Drag the popup by its title bar; the height shrinks to fit short results and scrolls long ones.
+- [ ] Confirm the popup does not steal focus from the source application.
+- [ ] With the popup still open, select another sentence in the source app and press the menu shortcut; the same popup updates in place.
+- [ ] Close it with `×`, summon it again, and confirm it returns to the bottom-right corner.
 - [ ] Press `Ctrl+Alt+1` with the same selection; translation starts automatically.
 - [ ] Repeat in Teams, WeChat, Outlook, and VS Code chat.
 - [ ] After each capture, confirm the previous clipboard content is restored.
-- [ ] Try a word and a paragraph; confirm the word response includes an English definition.
+- [ ] Try a word and a paragraph; confirm the word response shows the English definition before the Chinese one.
+- [ ] For grammar and polish, check both “copy result only” and “copy result + explanation”.
 - [ ] Check Settings → History for the captured entries.

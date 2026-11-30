@@ -25,7 +25,7 @@ Use Electron 45 with electron-vite and React.
 
 - **Database:** `node:sqlite`, built into Electron 45's Node 24 runtime. It avoids a native `better-sqlite3` rebuild and keeps `npm install` simpler. WAL mode is enabled.
 - **Selection capture:** `uiohook-napi` provides the global input hook and simulates `Ctrl+C` (fallback `Ctrl+Insert`). The clipboard is snapshotted first, restored afterwards, and `ClipboardItem`s are reconstructed before writing back because Electron 45 does not allow writing items returned by `clipboard.read()`.
-- **Hotkeys:** Electron `globalShortcut`. Defaults are `Ctrl+Alt+D` for the menu and `Ctrl+Alt+1..5` for the initial actions.
+- **Hotkeys:** Electron `globalShortcut`. The menu default is `Alt+Q` and is configurable in Settings; the initial actions use `Ctrl+Alt+1..5`.
 - **Storage:** Source mode uses a portable `data/` directory inside the app, gitignored. Packaged builds use Electron `userData`. `ENGRAM_DATA_DIR` overrides both.
 - **Secrets:** API keys are encrypted with the asynchronous Electron `safeStorage` API (Windows DPAPI) and stay in the main process.
 - **Model transport:** Main-process `fetch` against `{baseUrl}/chat/completions`, SSE parsing, streaming chunks over typed IPC. The default is DeepSeek (`https://api.deepseek.com`, `deepseek-flash`); any OpenAI-compatible endpoint can override it.
@@ -34,7 +34,7 @@ Use Electron 45 with electron-vite and React.
 ## Consequences
 
 - `node_modules` is dominated by Electron (roughly 400 MB); no database server, Python, or Rust is needed.
-- Global hotkeys are system-wide and may conflict with other applications. Customization is a follow-up.
+- Global hotkeys are system-wide and may conflict with other applications. The menu shortcut can be changed in Settings; action shortcuts are fixed for now.
 - Clipboard capture has side effects: the clipboard is briefly replaced and restored. Terminals are unsafe because `Ctrl+C` interrupts the running command.
 - Elevated target windows cannot be captured from a non-elevated app.
 - The automatic selection icon is intentionally deferred until hotkey capture has been verified in real applications, because a global mouse-drag hook is more invasive.
