@@ -1,31 +1,7 @@
 import { diffWordsWithSpace } from 'diff'
 import { useMemo } from 'react'
+import { parseSections } from '../../../shared/markdown'
 import { Markdown } from './Markdown'
-
-export interface Section {
-  title: string
-  body: string
-}
-
-export function parseSections(markdown: string): Section[] {
-  const lines = markdown.replace(/\r\n/g, '\n').split('\n')
-  const sections: Section[] = [{ title: '', body: '' }]
-
-  for (const line of lines) {
-    const heading = line.match(/^##\s+(.+?)\s*$/)
-    if (heading) {
-      sections.push({ title: heading[1], body: '' })
-      continue
-    }
-
-    const current = sections[sections.length - 1]
-    current.body += `${current.body ? '\n' : ''}${line}`
-  }
-
-  return sections
-    .map((section) => ({ title: section.title, body: section.body.trim() }))
-    .filter((section) => section.title || section.body)
-}
 
 interface DiffViewProps {
   original: string

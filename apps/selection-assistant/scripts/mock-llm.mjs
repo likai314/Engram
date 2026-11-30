@@ -20,7 +20,7 @@ function pickText(messages) {
   }
 
   if (system.includes('## 中文释义')) {
-    return `## 中文释义\n\nn. 模拟词义；用于本地测试的示例释义。\n\n## 英文释义\n\n*noun* a mock definition used to verify the word-translation layout.`
+    return `## 英文释义\n\n*noun* a mock definition used to verify the word-translation layout.\n\n## 中文释义\n\nn. 模拟词义；用于本地测试的示例释义。`
   }
 
   if (system.includes('## 要点')) {

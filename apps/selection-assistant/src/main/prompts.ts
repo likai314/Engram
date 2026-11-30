@@ -17,11 +17,11 @@ function translateToChinese(kind: InputKind): string {
     return `The selected text is a single English word. Translate it for a Chinese learner and explain it in English.
 
 Output exactly these sections:
-## 中文释义
-<part of speech + 1-3 concise Chinese definitions, ordered by common usage>
-
 ## 英文释义
-<part of speech + 1-2 concise English definitions in simple English>`
+<part of speech + 1-2 concise English definitions in simple English>
+
+## 中文释义
+<part of speech + 1-3 concise Chinese definitions, ordered by common usage>`
   }
 
   return `The selected text is English. Translate it into natural, idiomatic Chinese, then paraphrase its meaning in simple English.

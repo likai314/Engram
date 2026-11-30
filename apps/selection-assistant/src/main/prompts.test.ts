@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { buildMessages } from './prompts'
 
 describe('buildMessages', () => {
-  it('builds word translation prompts with an English definition', () => {
+  it('builds word translation prompts with the English definition first', () => {
     const messages = buildMessages('translate-zh', 'hello', 'en', 'word')
+    const content = messages[0].content
     expect(messages).toHaveLength(2)
-    expect(messages[0].content).toContain('## 中文释义')
-    expect(messages[0].content).toContain('## 英文释义')
+    expect(content).toContain('## 中文释义')
+    expect(content).toContain('## 英文释义')
+    expect(content.indexOf('## 英文释义')).toBeLessThan(content.indexOf('## 中文释义'))
     expect(messages[1]).toEqual({ role: 'user', content: 'hello' })
   })
 
