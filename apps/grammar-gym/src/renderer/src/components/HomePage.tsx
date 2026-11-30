@@ -41,7 +41,7 @@ export default function HomePage({ bootstrap, onPractice, onWrong, onHistory, on
         <div className="banner">
           <div>
             <strong>当前是演示模式</strong>
-            <span>内置 3 个主题的示例题。配置 DeepSeek API Key 后，可以练全部主题并生成新题。</span>
+            <span>所有主题都有内置示例题。配置 DeepSeek API Key 后，可以为每个主题生成更多新题。</span>
           </div>
           <button className="secondary-button small" onClick={onSettings}>
             去设置

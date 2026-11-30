@@ -44,6 +44,29 @@ describe('content files', () => {
       expect(existsSync(join(contentDir, topic?.doc ?? '')), `missing doc ${topic?.doc}`).toBe(true)
     }
   })
+
+  it('gives every topic both question types in the demo bank', () => {
+    const tree = grammarTreeSchema.parse(
+      JSON.parse(readFileSync(join(contentDir, 'grammar-tree.json'), 'utf8'))
+    )
+    const seeds = seedFileSchema.parse(
+      JSON.parse(readFileSync(join(contentDir, 'questions', 'seed.json'), 'utf8'))
+    )
+    const topics = tree.groups.flatMap((group) => group.topics)
+
+    for (const topic of topics) {
+      const items = seeds.questions.filter((question) => question.topicId === topic.id)
+      expect(items.length, `missing demo questions for ${topic.id}`).toBeGreaterThan(0)
+      expect(
+        items.some((question) => question.type === 'mcq'),
+        `missing mcq for ${topic.id}`
+      ).toBe(true)
+      expect(
+        items.some((question) => question.type === 'fill'),
+        `missing fill for ${topic.id}`
+      ).toBe(true)
+    }
+  })
 })
 
 describe('generated questions', () => {

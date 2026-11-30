@@ -18,6 +18,7 @@ import WrongBookPage from './components/WrongBookPage'
 import HistoryPage from './components/HistoryPage'
 import SettingsPage from './components/SettingsPage'
 import FlaggedPage from './components/FlaggedPage'
+import ProfileModal from './components/ProfileModal'
 import RuleModal from './components/RuleModal'
 
 type Page = 'home' | 'practice' | 'session' | 'summary' | 'wrong' | 'history' | 'settings' | 'flagged'
@@ -41,6 +42,7 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [ruleDoc, setRuleDoc] = useState<TopicDoc | null>(null)
+  const [profileOpen, setProfileOpen] = useState(false)
 
   const showToast = useCallback((message: string, kind: ToastKind = 'ok') => {
     setToast({ message, kind })
@@ -153,6 +155,59 @@ export default function App() {
       await refresh()
     },
     [refresh, showToast]
+  )
+
+  const applyProfileBootstrap = useCallback((next: Bootstrap): void => {
+    setBootstrap(next)
+    setSession(null)
+    setSummary(null)
+    setAnswers({})
+    setPracticePreset(null)
+    setPage('home')
+  }, [])
+
+  const switchProfile = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (!bootstrap || id === bootstrap.activeProfileId) return true
+      if (page === 'session' && !window.confirm('切换账户会退出当前练习，继续？')) return false
+      const next = await window.grammarGym.switchProfile(id)
+      applyProfileBootstrap(next)
+      showToast(`已切换到「${next.activeProfile.name}」`)
+      return true
+    },
+    [bootstrap, page, applyProfileBootstrap, showToast]
+  )
+
+  const createProfile = useCallback(
+    async (name: string): Promise<boolean> => {
+      if (page === 'session' && !window.confirm('新建账户会退出当前练习，继续？')) return false
+      const next = await window.grammarGym.createProfile(name)
+      applyProfileBootstrap(next)
+      showToast(`已创建账户「${next.activeProfile.name}」`)
+      return true
+    },
+    [page, applyProfileBootstrap, showToast]
+  )
+
+  const renameProfile = useCallback(
+    async (id: string, name: string): Promise<boolean> => {
+      const next = await window.grammarGym.renameProfile(id, name)
+      setBootstrap(next)
+      showToast('账户已重命名')
+      return true
+    },
+    [showToast]
+  )
+
+  const removeProfile = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (!window.confirm('删除这个账户及其全部练习记录？此操作不可撤销。')) return false
+      const next = await window.grammarGym.removeProfile(id)
+      applyProfileBootstrap(next)
+      showToast('账户已删除')
+      return true
+    },
+    [applyProfileBootstrap, showToast]
   )
 
   const openRule = useCallback(
@@ -313,6 +368,7 @@ export default function App() {
             bootstrap={bootstrap}
             onChanged={(next) => setBootstrap(next)}
             onToast={showToast}
+            onOpenProfiles={() => setProfileOpen(true)}
           />
         )
       case 'flagged':
@@ -349,6 +405,17 @@ export default function App() {
           </div>
         </div>
 
+        <button className="profile-switch" onClick={() => setProfileOpen(true)}>
+          <span className="profile-avatar">
+            {bootstrap.activeProfile.name.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="profile-copy">
+            <strong>{bootstrap.activeProfile.name}</strong>
+            <small>本地账户</small>
+          </span>
+          <span className="profile-chevron">⌄</span>
+        </button>
+
         <nav className="nav">
           {navItems.map((item) => (
             <button
@@ -379,6 +446,17 @@ export default function App() {
           title={ruleDoc.title}
           markdown={ruleDoc.markdown}
           onClose={() => setRuleDoc(null)}
+        />
+      )}
+
+      {profileOpen && (
+        <ProfileModal
+          bootstrap={bootstrap}
+          onClose={() => setProfileOpen(false)}
+          onSwitch={switchProfile}
+          onCreate={createProfile}
+          onRename={renameProfile}
+          onRemove={removeProfile}
         />
       )}
 

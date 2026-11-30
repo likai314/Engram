@@ -24,6 +24,10 @@ function subscribe<T>(channel: string, listener: (payload: T) => void): () => vo
 
 const api: GrammarGymApi = {
   bootstrap: () => invoke('app:bootstrap'),
+  createProfile: (name) => invoke('profiles:create', name),
+  switchProfile: (id) => invoke('profiles:switch', id),
+  renameProfile: (id, name) => invoke('profiles:rename', id, name),
+  removeProfile: (id) => invoke('profiles:remove', id),
   saveSettings: (patch) => invoke('settings:save', patch),
   saveApiKey: (key) => invoke('settings:apiKey', key),
   testConnection: () => invoke('settings:test'),

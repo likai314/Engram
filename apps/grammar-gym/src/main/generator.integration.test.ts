@@ -131,6 +131,7 @@ describe('AI generation pipeline', () => {
           db,
           content,
           apiConfig: { baseUrl, model: 'mock', apiKey: 'test' },
+          profileId: db.getActiveProfile().id,
           onProgress: (item) => progress.push(item.phase)
         },
         [topic.id],
@@ -150,7 +151,8 @@ describe('AI generation pipeline', () => {
           topicIds: [topic.id],
           types: ['mcq'],
           difficulty: 2,
-          limit: 10
+          limit: 10,
+          profileId: db.getActiveProfile().id
         }).length
       ).toBeGreaterThanOrEqual(3)
     },
@@ -166,7 +168,8 @@ describe('AI generation pipeline', () => {
           {
             db,
             content,
-            apiConfig: { baseUrl, model: 'mock', apiKey: 'test' }
+            apiConfig: { baseUrl, model: 'mock', apiKey: 'test' },
+            profileId: db.getActiveProfile().id
           },
           [topic.id],
           3,

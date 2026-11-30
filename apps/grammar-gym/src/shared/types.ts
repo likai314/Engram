@@ -5,6 +5,13 @@ export type QuestionSource = 'ai' | 'seed'
 export type Difficulty = 1 | 2 | 3
 export type DifficultyFilter = 0 | 1 | 2 | 3
 
+export interface Profile {
+  id: string
+  name: string
+  createdAt: string
+  updatedAt: string
+}
+
 export interface Topic {
   id: string
   name: string
@@ -75,6 +82,9 @@ export interface SessionSummary {
 
 export interface Bootstrap {
   topics: TopicGroup[]
+  profiles: Profile[]
+  activeProfileId: string
+  activeProfile: Profile
   settings: AppSettings
   hasApiKey: boolean
   stats: OverallStats

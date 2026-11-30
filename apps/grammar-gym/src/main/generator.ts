@@ -25,6 +25,7 @@ export interface GenerationContext {
   db: GrammarDb
   content: ContentBundle
   apiConfig: ApiConfig
+  profileId: string
   onProgress?: (progress: GenerateProgress) => void
 }
 
@@ -297,7 +298,8 @@ export async function ensureQuestionsForSession(
       topicIds: [topic.id],
       types,
       difficulty,
-      limit: perTopicTarget
+      limit: perTopicTarget,
+      profileId: ctx.profileId
     })
     add(cached)
 
@@ -314,7 +316,8 @@ export async function ensureQuestionsForSession(
       types,
       difficulty,
       limit: count - selected.length,
-      excludeIds: Array.from(seen)
+      excludeIds: Array.from(seen),
+      profileId: ctx.profileId
     })
     add(extra)
   }

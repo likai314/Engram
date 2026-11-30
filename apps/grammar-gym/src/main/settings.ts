@@ -83,18 +83,22 @@ async function decryptSecret(
   return { value: null, unreadable: true }
 }
 
-export function getAppSettings(db: GrammarDb): AppSettings {
-  const dailyGoal = Number(db.getSetting('dailyGoal') ?? DEFAULT_DAILY_GOAL)
+export function getAppSettings(db: GrammarDb, profileId: string): AppSettings {
+  const dailyGoal = Number(db.getProfileSetting(profileId, 'dailyGoal') ?? DEFAULT_DAILY_GOAL)
   return {
     baseUrl: db.getSetting('api.baseUrl') || DEFAULT_BASE_URL,
     model: db.getSetting('api.model') || DEFAULT_MODEL,
     useMock: db.getSetting('useMock') !== 'false',
-    editMode: db.getSetting('editMode') === 'true',
+    editMode: db.getProfileSetting(profileId, 'editMode') === 'true',
     dailyGoal: clampDailyGoal(dailyGoal)
   }
 }
 
-export function saveAppSettings(db: GrammarDb, patch: Partial<AppSettings>): AppSettings {
+export function saveAppSettings(
+  db: GrammarDb,
+  profileId: string,
+  patch: Partial<AppSettings>
+): AppSettings {
   if (patch.baseUrl !== undefined) {
     db.setSetting('api.baseUrl', normalizeBaseUrl(patch.baseUrl))
   }
@@ -110,14 +114,14 @@ export function saveAppSettings(db: GrammarDb, patch: Partial<AppSettings>): App
   }
 
   if (patch.editMode !== undefined) {
-    db.setSetting('editMode', patch.editMode ? 'true' : 'false')
+    db.setProfileSetting(profileId, 'editMode', patch.editMode ? 'true' : 'false')
   }
 
   if (patch.dailyGoal !== undefined) {
-    db.setSetting('dailyGoal', String(clampDailyGoal(patch.dailyGoal)))
+    db.setProfileSetting(profileId, 'dailyGoal', String(clampDailyGoal(patch.dailyGoal)))
   }
 
-  return getAppSettings(db)
+  return getAppSettings(db, profileId)
 }
 
 export async function getStoredApiKey(db: GrammarDb): Promise<string | null> {
@@ -158,10 +162,9 @@ export async function saveApiKey(db: GrammarDb, key: string | null): Promise<voi
 }
 
 export async function getApiConfig(db: GrammarDb): Promise<ApiConfig> {
-  const settings = getAppSettings(db)
   return {
-    baseUrl: settings.baseUrl,
-    model: settings.model,
+    baseUrl: db.getSetting('api.baseUrl') || DEFAULT_BASE_URL,
+    model: db.getSetting('api.model') || DEFAULT_MODEL,
     apiKey: await getApiKey(db)
   }
 }

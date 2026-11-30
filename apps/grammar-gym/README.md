@@ -43,13 +43,21 @@ npm start
 
 ## First run
 
-1. 首次启动默认是**演示模式**，内置 3 个主题的示例题，不需要 API Key。
+1. 首次启动默认是**演示模式**，13 个语法主题都有内置示例题，不需要 API Key。
 2. 打开**设置**，填写 DeepSeek API Key，点“保存 Key”。保存成功后会自动切换到 DeepSeek 出题。
 3. 默认配置：
    - Base URL: `https://api.deepseek.com`
    - Model: `deepseek-flash`
 4. 点“测试已保存的连接”确认网络和 Key 可用。
 5. 回到**开始练习**，选择主题、题量、难度和题型。
+
+## 账户
+
+- 左侧账户按钮可以切换、新建、重命名和删除本地账户。
+- 每个账户的练习记录、错题、统计、待修正和每日目标彼此隔离。
+- API Key、Base URL 和模型设置在本机共享，切换账户不需要重新填写 Key。
+- 首次启动自动创建“默认账户”；至少保留一个账户。
+- 旧版单账户数据升级时会自动归入“默认账户”。
 
 ## 出题与严格校验
 
@@ -84,7 +92,7 @@ content/
 └── curriculum-outline.md   # 三年语法顺序参考，不参与运行时
 ```
 
-`grammar-tree.json` 是运行时主题源；`curriculum-outline.md` 只是阅读参考。新增主题时：
+`grammar-tree.json` 是运行时主题源；`curriculum-outline.md` 只是阅读参考。当前 13 个主题都有规则卡和演示题，练习页全部可选。新增主题时：
 
 1. 在 `grammar-tree.json` 添加主题。
 2. 在 `content/topics/` 添加同名规则卡。
@@ -96,6 +104,7 @@ content/
 - 开发模式数据库：`data/grammar-gym.db`，gitignored。
 - 打包后使用 Electron `userData` 目录。
 - 可用 `GRAMMAR_GYM_DATA_DIR` 覆盖数据目录。
+- 账户、练习记录、错题、标记和账户设置都按 `profile_id` 隔离；题库内容共享。
 - 设置 → 数据可以导出 JSON 备份，不包含 API Key。
 - API Key 用 Electron `safeStorage` 加密后保存在本机；不会发送给渲染进程，也不会进入导出文件。
 - 当前版本暂不支持导入。
@@ -131,8 +140,8 @@ select topics -> check cache -> generate missing -> structural check
 ## Known limitations
 
 - 只实现单选和词形填空；整篇语法填空、翻译、写作尚未实现。
-- 演示模式只有 3 个主题的示例题；其余主题需要 API Key。
+- 演示模式每个主题只有 3—6 道示例题；题量不够时会少于请求数，配置 API Key 可以生成更多。
 - 严格模式依赖模型自检，不能保证 100% 正确；请使用“这题有问题”兜底。
 - 没有安装包、代码签名或自动更新。
-- 没有多用户 Profile、云同步或导入。
+- 没有云同步或数据导入；账户数据只在本机。
 - 内容自带在 app 内，和仓库 `knowledge/` 的共享约定不同；这是为了保证两个 app 可以独立运行。

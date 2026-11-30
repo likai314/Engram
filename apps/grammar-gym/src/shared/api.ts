@@ -22,6 +22,10 @@ export interface TopicDoc {
 
 export interface GrammarGymApi {
   bootstrap(): Promise<Bootstrap>
+  createProfile(name: string): Promise<Bootstrap>
+  switchProfile(id: string): Promise<Bootstrap>
+  renameProfile(id: string, name: string): Promise<Bootstrap>
+  removeProfile(id: string): Promise<Bootstrap>
   saveSettings(patch: Partial<AppSettings>): Promise<Bootstrap>
   saveApiKey(key: string | null): Promise<Bootstrap>
   testConnection(): Promise<{ model: string }>

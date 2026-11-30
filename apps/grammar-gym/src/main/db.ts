@@ -5,6 +5,7 @@ import type {
   FlaggedQuestion,
   OverallStats,
   PracticeSession,
+  Profile,
   Question,
   QuestionSource,
   QuestionStatus,
@@ -19,7 +20,14 @@ import type {
 import { normalizeStemKey } from '../shared/grade'
 import { AppError } from '../shared/errors'
 
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
+
+interface ProfileRow {
+  id: string
+  name: string
+  created_at: string
+  updated_at: string
+}
 
 interface QuestionRow {
   id: string
@@ -41,6 +49,7 @@ interface QuestionRow {
 
 interface SessionRow {
   id: string
+  profile_id: string | null
   topics_json: string
   question_ids_json: string
   mode: string
@@ -69,6 +78,16 @@ interface WrongRow extends QuestionRow {
 interface FlaggedRow extends QuestionRow {
   reason: string | null
   flagged_at: string
+  flag_profile_id: string
+}
+
+function toProfile(row: ProfileRow): Profile {
+  return {
+    id: row.id,
+    name: row.name,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  }
 }
 
 function parseJson<T>(value: string | null, fallback: T): T {
@@ -119,6 +138,7 @@ export interface PickQuestionsOptions {
   limit: number
   source?: QuestionSource
   excludeIds?: string[]
+  profileId?: string
 }
 
 export class GrammarDb {
@@ -218,10 +238,203 @@ export class GrammarDb {
         PRAGMA user_version = 1;
       `)
     }
+
+    if (version < 2) {
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS profiles (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS profile_settings (
+          profile_id TEXT NOT NULL,
+          key TEXT NOT NULL,
+          value TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY (profile_id, key),
+          FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+        );
+
+        ALTER TABLE sessions ADD COLUMN profile_id TEXT;
+        ALTER TABLE attempts ADD COLUMN profile_id TEXT;
+        ALTER TABLE flags ADD COLUMN profile_id TEXT;
+
+        CREATE INDEX IF NOT EXISTS idx_sessions_profile_completed
+          ON sessions(profile_id, completed_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_attempts_profile_created
+          ON attempts(profile_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_flags_profile_status
+          ON flags(profile_id, status, created_at DESC);
+      `)
+
+      const now = new Date().toISOString()
+      let profile = this.db.prepare('SELECT id FROM profiles ORDER BY created_at ASC LIMIT 1').get() as
+        | { id: string }
+        | undefined
+
+      if (!profile) {
+        const id = randomUUID()
+        this.db
+          .prepare('INSERT INTO profiles (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)')
+          .run(id, '默认账户', now, now)
+        profile = { id }
+      }
+
+      this.db.prepare('UPDATE sessions SET profile_id = ? WHERE profile_id IS NULL').run(profile.id)
+      this.db.prepare('UPDATE attempts SET profile_id = ? WHERE profile_id IS NULL').run(profile.id)
+      this.db.prepare('UPDATE flags SET profile_id = ? WHERE profile_id IS NULL').run(profile.id)
+
+      for (const key of ['editMode', 'dailyGoal']) {
+        const old = this.db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as
+          | { value: string }
+          | undefined
+        if (old) {
+          this.db
+            .prepare(
+              `INSERT OR IGNORE INTO profile_settings (profile_id, key, value, updated_at)
+               VALUES (?, ?, ?, ?)`
+            )
+            .run(profile.id, key, old.value, now)
+        }
+      }
+
+      this.db.exec('PRAGMA user_version = 2;')
+    }
   }
 
   close(): void {
     this.db.close()
+  }
+
+  listProfiles(): Profile[] {
+    const rows = this.db
+      .prepare('SELECT id, name, created_at, updated_at FROM profiles ORDER BY created_at ASC, rowid ASC')
+      .all() as unknown as ProfileRow[]
+    return rows.map(toProfile)
+  }
+
+  getProfile(id: string): Profile | null {
+    const row = this.db
+      .prepare('SELECT id, name, created_at, updated_at FROM profiles WHERE id = ?')
+      .get(id) as ProfileRow | undefined
+    return row ? toProfile(row) : null
+  }
+
+  createProfile(name: string): Profile {
+    const cleanName = name.trim()
+    if (!cleanName) throw new AppError('PROFILE_NAME_EMPTY', '账户名称不能为空')
+    if (cleanName.length > 40) throw new AppError('PROFILE_NAME_TOO_LONG', '账户名称最多 40 个字符')
+    if (this.profileNameExists(cleanName)) {
+      throw new AppError('PROFILE_NAME_EXISTS', '已经有同名账户了')
+    }
+
+    const id = randomUUID()
+    const now = new Date().toISOString()
+    this.db
+      .prepare('INSERT INTO profiles (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)')
+      .run(id, cleanName, now, now)
+    return { id, name: cleanName, createdAt: now, updatedAt: now }
+  }
+
+  renameProfile(id: string, name: string): Profile {
+    const cleanName = name.trim()
+    if (!cleanName) throw new AppError('PROFILE_NAME_EMPTY', '账户名称不能为空')
+    if (cleanName.length > 40) throw new AppError('PROFILE_NAME_TOO_LONG', '账户名称最多 40 个字符')
+    if (this.profileNameExists(cleanName, id)) {
+      throw new AppError('PROFILE_NAME_EXISTS', '已经有同名账户了')
+    }
+
+    const now = new Date().toISOString()
+    const result = this.db
+      .prepare('UPDATE profiles SET name = ?, updated_at = ? WHERE id = ?')
+      .run(cleanName, now, id)
+    if (result.changes === 0) throw new AppError('PROFILE_NOT_FOUND', '账户不存在')
+    const profile = this.getProfile(id)
+    if (!profile) throw new AppError('PROFILE_NOT_FOUND', '账户不存在')
+    return profile
+  }
+
+  deleteProfile(id: string): void {
+    if (this.listProfiles().length <= 1) {
+      throw new AppError('LAST_PROFILE', '至少保留一个账户')
+    }
+    if (!this.getProfile(id)) throw new AppError('PROFILE_NOT_FOUND', '账户不存在')
+
+    const wasActive = this.getActiveProfileId() === id
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      this.db.prepare('DELETE FROM attempts WHERE profile_id = ?').run(id)
+      this.db.prepare('DELETE FROM sessions WHERE profile_id = ?').run(id)
+      this.db.prepare('DELETE FROM flags WHERE profile_id = ?').run(id)
+      this.db.prepare('DELETE FROM profile_settings WHERE profile_id = ?').run(id)
+      this.db.prepare('DELETE FROM profiles WHERE id = ?').run(id)
+      this.db.exec('COMMIT')
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
+
+    if (wasActive) {
+      const first = this.listProfiles()[0]
+      if (first) this.setActiveProfileId(first.id)
+      else this.deleteSetting('lastProfileId')
+    }
+  }
+
+  getActiveProfileId(): string {
+    const configured = this.getSetting('lastProfileId')
+    if (configured && this.getProfile(configured)) return configured
+
+    let first = this.listProfiles()[0]
+    if (!first) {
+      first = this.createProfile('默认账户')
+    }
+    this.setSetting('lastProfileId', first.id)
+    return first.id
+  }
+
+  setActiveProfileId(id: string): void {
+    if (!this.getProfile(id)) throw new AppError('PROFILE_NOT_FOUND', '账户不存在')
+    this.setSetting('lastProfileId', id)
+  }
+
+  getActiveProfile(): Profile {
+    const id = this.getActiveProfileId()
+    const profile = this.getProfile(id)
+    if (!profile) throw new AppError('PROFILE_NOT_FOUND', '账户不存在')
+    return profile
+  }
+
+  getProfileSetting(profileId: string, key: string): string | null {
+    const row = this.db
+      .prepare('SELECT value FROM profile_settings WHERE profile_id = ? AND key = ?')
+      .get(profileId, key) as { value: string } | undefined
+    return row?.value ?? null
+  }
+
+  getProfileSettings(profileId: string): Record<string, string> {
+    const rows = this.db
+      .prepare('SELECT key, value FROM profile_settings WHERE profile_id = ?')
+      .all(profileId) as unknown as Array<{ key: string; value: string }>
+    const result: Record<string, string> = {}
+    for (const row of rows) result[row.key] = row.value
+    return result
+  }
+
+  setProfileSetting(profileId: string, key: string, value: string): void {
+    if (!this.getProfile(profileId)) throw new AppError('PROFILE_NOT_FOUND', '账户不存在')
+    const now = new Date().toISOString()
+    this.db
+      .prepare(
+        `INSERT INTO profile_settings (profile_id, key, value, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT(profile_id, key) DO UPDATE SET
+           value = excluded.value,
+           updated_at = excluded.updated_at`
+      )
+      .run(profileId, key, value, now)
   }
 
   getSetting(key: string): string | null {
@@ -291,8 +504,57 @@ export class GrammarDb {
     }
   }
 
+  private upsertSeedQuestion(question: Question): void {
+    const answerJson = JSON.stringify({
+      answerIndex: question.answerIndex,
+      answers: question.answers
+    })
+    this.db
+      .prepare(
+        `INSERT INTO questions (
+           id, topic_id, type, difficulty, stem, stem_key, options_json, answer_json,
+           explanation, source, status, version, created_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'seed', 'verified', 1, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           topic_id = excluded.topic_id,
+           type = excluded.type,
+           difficulty = excluded.difficulty,
+           stem = excluded.stem,
+           stem_key = excluded.stem_key,
+           options_json = excluded.options_json,
+           answer_json = excluded.answer_json,
+           explanation = excluded.explanation,
+           updated_at = excluded.updated_at
+         WHERE questions.source = 'seed'
+           AND questions.status = 'verified'
+           AND questions.version = 1`
+      )
+      .run(
+        question.id,
+        question.topicId,
+        question.type,
+        question.difficulty,
+        question.stem,
+        normalizeStemKey(question.stem),
+        question.options ? JSON.stringify(question.options) : null,
+        answerJson,
+        question.explanation,
+        question.createdAt,
+        question.updatedAt
+      )
+  }
+
   upsertSeedQuestions(questions: Question[]): void {
-    this.insertQuestions(questions)
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      for (const question of questions) {
+        this.upsertSeedQuestion(question)
+      }
+      this.db.exec('COMMIT')
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
   }
 
   hasStem(topicId: string, stem: string): boolean {
@@ -343,6 +605,16 @@ export class GrammarDb {
       params.push(...options.excludeIds)
     }
 
+    if (options.profileId) {
+      conditions.push(
+        `id NOT IN (
+           SELECT question_id FROM flags
+           WHERE profile_id = ? AND status = 'open'
+         )`
+      )
+      params.push(options.profileId)
+    }
+
     const limit = Math.min(50, Math.max(1, Math.trunc(options.limit)))
     params.push(limit)
 
@@ -366,16 +638,22 @@ export class GrammarDb {
       .run(now, ...ids)
   }
 
-  createSession(input: StartSessionInput, questions: Question[]): PracticeSession {
+  createSession(
+    input: StartSessionInput,
+    questions: Question[],
+    profileId: string
+  ): PracticeSession {
     const id = randomUUID()
     const now = new Date().toISOString()
     this.db
       .prepare(
-        `INSERT INTO sessions (id, topics_json, question_ids_json, mode, created_at, total, correct)
-         VALUES (?, ?, ?, ?, ?, ?, 0)`
+        `INSERT INTO sessions (
+           id, profile_id, topics_json, question_ids_json, mode, created_at, total, correct
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, 0)`
       )
       .run(
         id,
+        profileId,
         JSON.stringify(input.topicIds),
         JSON.stringify(questions.map((question) => question.id)),
         input.questionIds ? 'review' : 'practice',
@@ -394,19 +672,26 @@ export class GrammarDb {
   }
 
   recordAttempt(input: {
+    profileId: string
     sessionId: string
     question: Question
     userAnswer: string
     correct: boolean
   }): void {
+    const session = this.db
+      .prepare('SELECT 1 AS found FROM sessions WHERE id = ? AND profile_id = ?')
+      .get(input.sessionId, input.profileId) as { found: number } | undefined
+    if (!session) throw new AppError('SESSION_NOT_FOUND', '练习记录不存在')
+
     this.db
       .prepare(
         `INSERT OR IGNORE INTO attempts (
-           id, session_id, question_id, question_version, user_answer, is_correct, created_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?)`
+           id, profile_id, session_id, question_id, question_version, user_answer, is_correct, created_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         randomUUID(),
+        input.profileId,
         input.sessionId,
         input.question.id,
         input.question.version,
@@ -416,33 +701,40 @@ export class GrammarDb {
       )
 
     this.db
-      .prepare('UPDATE sessions SET correct = (SELECT COUNT(*) FROM attempts WHERE session_id = ? AND is_correct = 1) WHERE id = ?')
-      .run(input.sessionId, input.sessionId)
+      .prepare(
+        `UPDATE sessions
+         SET correct = (
+           SELECT COUNT(*) FROM attempts
+           WHERE session_id = ? AND profile_id = ? AND is_correct = 1
+         )
+         WHERE id = ? AND profile_id = ?`
+      )
+      .run(input.sessionId, input.profileId, input.sessionId, input.profileId)
   }
 
-  finishSession(sessionId: string): SessionResult {
-    const session = this.db.prepare('SELECT * FROM sessions WHERE id = ?').get(sessionId) as
-      | SessionRow
-      | undefined
+  finishSession(sessionId: string, profileId: string): SessionResult {
+    const session = this.db
+      .prepare('SELECT * FROM sessions WHERE id = ? AND profile_id = ?')
+      .get(sessionId, profileId) as SessionRow | undefined
     if (!session) throw new AppError('SESSION_NOT_FOUND', '练习记录不存在')
 
     const aggregate = this.db
       .prepare(
         `SELECT COUNT(*) AS answered, COALESCE(SUM(is_correct), 0) AS correct
-         FROM attempts WHERE session_id = ?`
+         FROM attempts WHERE session_id = ? AND profile_id = ?`
       )
-      .get(sessionId) as unknown as AttemptAggregate
+      .get(sessionId, profileId) as unknown as AttemptAggregate
 
     const weakRows = this.db
       .prepare(
         `SELECT q.topic_id, COUNT(a.id) AS attempts, COALESCE(SUM(a.is_correct), 0) AS correct
          FROM attempts a
          JOIN questions q ON q.id = a.question_id
-         WHERE a.session_id = ?
+         WHERE a.session_id = ? AND a.profile_id = ?
          GROUP BY q.topic_id
          ORDER BY (CAST(COALESCE(SUM(a.is_correct), 0) AS REAL) / COUNT(a.id)) ASC`
       )
-      .all(sessionId) as unknown as TopicAggregate[]
+      .all(sessionId, profileId) as unknown as TopicAggregate[]
 
     const weakTopics: TopicStat[] = weakRows.map((row) => ({
       topicId: row.topic_id,
@@ -453,8 +745,10 @@ export class GrammarDb {
 
     const completedAt = new Date().toISOString()
     this.db
-      .prepare('UPDATE sessions SET completed_at = ?, total = ?, correct = ? WHERE id = ?')
-      .run(completedAt, session.total, aggregate.correct, sessionId)
+      .prepare(
+        'UPDATE sessions SET completed_at = ?, total = ?, correct = ? WHERE id = ? AND profile_id = ?'
+      )
+      .run(completedAt, session.total, aggregate.correct, sessionId, profileId)
 
     const durationMs = Math.max(0, Date.now() - new Date(session.created_at).getTime())
     return {
@@ -468,15 +762,15 @@ export class GrammarDb {
     }
   }
 
-  listSessions(limit = 20): SessionSummary[] {
+  listSessions(profileId: string, limit = 20): SessionSummary[] {
     const rows = this.db
       .prepare(
         `SELECT * FROM sessions
-         WHERE completed_at IS NOT NULL
+         WHERE profile_id = ? AND completed_at IS NOT NULL
          ORDER BY completed_at DESC
          LIMIT ?`
       )
-      .all(Math.min(100, Math.max(1, Math.trunc(limit)))) as unknown as SessionRow[]
+      .all(profileId, Math.min(100, Math.max(1, Math.trunc(limit)))) as unknown as SessionRow[]
 
     return rows.map((row) => ({
       id: row.id,
@@ -489,22 +783,30 @@ export class GrammarDb {
     }))
   }
 
-  getWrongQuestions(limit = 100): WrongQuestion[] {
+  getWrongQuestions(profileId: string, limit = 100): WrongQuestion[] {
     const rows = this.db
       .prepare(
         `WITH latest AS (
            SELECT question_id, user_answer, is_correct, created_at,
              ROW_NUMBER() OVER (PARTITION BY question_id ORDER BY created_at DESC, rowid DESC) AS rn
            FROM attempts
+           WHERE profile_id = ?
          )
          SELECT q.*, l.user_answer AS last_user_answer, l.created_at AS last_attempt_at
          FROM latest l
          JOIN questions q ON q.id = l.question_id
          WHERE l.rn = 1 AND l.is_correct = 0 AND q.status <> 'flagged'
+           AND q.id NOT IN (
+             SELECT question_id FROM flags WHERE profile_id = ? AND status = 'open'
+           )
          ORDER BY l.created_at DESC
          LIMIT ?`
       )
-      .all(Math.min(500, Math.max(1, Math.trunc(limit)))) as unknown as WrongRow[]
+      .all(
+        profileId,
+        profileId,
+        Math.min(500, Math.max(1, Math.trunc(limit)))
+      ) as unknown as WrongRow[]
 
     return rows.map((row) => ({
       question: toQuestion(row),
@@ -513,44 +815,52 @@ export class GrammarDb {
     }))
   }
 
-  flagQuestion(questionId: string, reason: string): void {
+  flagQuestion(profileId: string, questionId: string, reason: string): void {
     const question = this.getQuestion(questionId)
     if (!question) throw new AppError('QUESTION_NOT_FOUND', '题目不存在')
 
     const now = new Date().toISOString()
     const cleanReason = reason.trim().slice(0, 500) || '学生标记'
-    this.db.prepare("UPDATE questions SET status = 'flagged', updated_at = ? WHERE id = ?").run(now, questionId)
-
     const updated = this.db
-      .prepare("UPDATE flags SET reason = ?, created_at = ? WHERE question_id = ? AND status = 'open'")
-      .run(cleanReason, now, questionId)
+      .prepare(
+        `UPDATE flags SET reason = ?, created_at = ?
+         WHERE question_id = ? AND profile_id = ? AND status = 'open'`
+      )
+      .run(cleanReason, now, questionId, profileId)
 
     if (updated.changes === 0) {
       this.db
         .prepare(
-          `INSERT INTO flags (id, question_id, reason, status, created_at)
-           VALUES (?, ?, ?, 'open', ?)`
+          `INSERT INTO flags (id, profile_id, question_id, reason, status, created_at)
+           VALUES (?, ?, ?, ?, 'open', ?)`
         )
-        .run(randomUUID(), questionId, cleanReason, now)
+        .run(randomUUID(), profileId, questionId, cleanReason, now)
     }
   }
 
-  getFlaggedQuestions(): FlaggedQuestion[] {
+  getFlaggedQuestions(profileId: string): FlaggedQuestion[] {
     const rows = this.db
       .prepare(
-        `SELECT q.*, f.reason AS reason, f.created_at AS flagged_at
+        `SELECT q.*, f.reason AS reason, f.created_at AS flagged_at, f.profile_id AS flag_profile_id
          FROM flags f
          JOIN questions q ON q.id = f.question_id
-         WHERE f.status = 'open'
+         WHERE f.profile_id = ? AND f.status = 'open'
          ORDER BY f.created_at DESC`
       )
-      .all() as unknown as FlaggedRow[]
+      .all(profileId) as unknown as FlaggedRow[]
 
     return rows.map((row) => ({
       question: toQuestion(row),
       reason: row.reason,
       flaggedAt: row.flagged_at
     }))
+  }
+
+  getOpenFlaggedQuestionIds(profileId: string): string[] {
+    const rows = this.db
+      .prepare("SELECT question_id FROM flags WHERE profile_id = ? AND status = 'open'")
+      .all(profileId) as unknown as Array<{ question_id: string }>
+    return rows.map((row) => row.question_id)
   }
 
   updateQuestion(input: QuestionUpdate): Question {
@@ -598,29 +908,36 @@ export class GrammarDb {
     return updated
   }
 
-  getStats(todayStartIso: string): OverallStats {
+  getStats(profileId: string, todayStartIso: string): OverallStats {
     const totals = this.db
-      .prepare('SELECT COUNT(*) AS attempts, COALESCE(SUM(is_correct), 0) AS correct FROM attempts')
-      .get() as unknown as { attempts: number; correct: number }
+      .prepare(
+        `SELECT COUNT(*) AS attempts, COALESCE(SUM(is_correct), 0) AS correct
+         FROM attempts WHERE profile_id = ?`
+      )
+      .get(profileId) as unknown as { attempts: number; correct: number }
 
     const wrongRow = this.db
       .prepare(
         `SELECT COUNT(*) AS count FROM (
-           SELECT l.is_correct, q.status,
+           SELECT l.question_id, l.is_correct,
              ROW_NUMBER() OVER (PARTITION BY l.question_id ORDER BY l.created_at DESC, l.rowid DESC) AS rn
            FROM attempts l
-           JOIN questions q ON q.id = l.question_id
-         ) WHERE rn = 1 AND is_correct = 0 AND status <> 'flagged'`
+           WHERE l.profile_id = ?
+         )
+         WHERE rn = 1 AND is_correct = 0
+           AND question_id NOT IN (
+             SELECT question_id FROM flags WHERE profile_id = ? AND status = 'open'
+           )`
       )
-      .get() as unknown as { count: number }
+      .get(profileId, profileId) as unknown as { count: number }
 
     const flaggedRow = this.db
-      .prepare("SELECT COUNT(*) AS count FROM flags WHERE status = 'open'")
-      .get() as unknown as { count: number }
+      .prepare("SELECT COUNT(*) AS count FROM flags WHERE profile_id = ? AND status = 'open'")
+      .get(profileId) as unknown as { count: number }
 
     const todayRow = this.db
-      .prepare('SELECT COUNT(*) AS count FROM attempts WHERE created_at >= ?')
-      .get(todayStartIso) as unknown as { count: number }
+      .prepare('SELECT COUNT(*) AS count FROM attempts WHERE profile_id = ? AND created_at >= ?')
+      .get(profileId, todayStartIso) as unknown as { count: number }
 
     return {
       attempts: totals.attempts,
@@ -632,15 +949,16 @@ export class GrammarDb {
     }
   }
 
-  getTopicStats(): TopicStat[] {
+  getTopicStats(profileId: string): TopicStat[] {
     const rows = this.db
       .prepare(
         `SELECT q.topic_id, COUNT(a.id) AS attempts, COALESCE(SUM(a.is_correct), 0) AS correct
          FROM attempts a
          JOIN questions q ON q.id = a.question_id
+         WHERE a.profile_id = ?
          GROUP BY q.topic_id`
       )
-      .all() as unknown as TopicAggregate[]
+      .all(profileId) as unknown as TopicAggregate[]
 
     return rows.map((row) => ({
       topicId: row.topic_id,
@@ -653,12 +971,25 @@ export class GrammarDb {
   exportData(): Record<string, unknown> {
     return {
       format: 'engram-grammar-gym',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
+      profiles: this.db.prepare('SELECT * FROM profiles').all(),
+      profileSettings: this.db.prepare('SELECT * FROM profile_settings').all(),
       questions: this.db.prepare('SELECT * FROM questions').all(),
       sessions: this.db.prepare('SELECT * FROM sessions').all(),
       attempts: this.db.prepare('SELECT * FROM attempts').all(),
       flags: this.db.prepare('SELECT * FROM flags').all()
     }
+  }
+
+  private profileNameExists(name: string, exceptId?: string): boolean {
+    const row = exceptId
+      ? this.db
+          .prepare('SELECT 1 AS found FROM profiles WHERE lower(name) = lower(?) AND id <> ?')
+          .get(name, exceptId)
+      : this.db
+          .prepare('SELECT 1 AS found FROM profiles WHERE lower(name) = lower(?)')
+          .get(name)
+    return Boolean(row)
   }
 }

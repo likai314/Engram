@@ -6,9 +6,15 @@ interface Props {
   bootstrap: Bootstrap
   onChanged: (next: Bootstrap) => void
   onToast: (message: string, kind?: 'ok' | 'error') => void
+  onOpenProfiles: () => void
 }
 
-export default function SettingsPage({ bootstrap, onChanged, onToast }: Props) {
+export default function SettingsPage({
+  bootstrap,
+  onChanged,
+  onToast,
+  onOpenProfiles
+}: Props) {
   const [baseUrl, setBaseUrl] = useState(bootstrap.settings.baseUrl)
   const [model, setModel] = useState(bootstrap.settings.model)
   const [useMock, setUseMock] = useState(bootstrap.settings.useMock)
@@ -129,6 +135,21 @@ export default function SettingsPage({ bootstrap, onChanged, onToast }: Props) {
           {saving ? '保存中…' : '保存设置'}
         </button>
       </header>
+
+      <section className="card card-pad settings-section">
+        <div className="section-head tight">
+          <div>
+            <p className="eyebrow">PROFILE</p>
+            <h2>账户</h2>
+          </div>
+          <button className="secondary-button small" onClick={onOpenProfiles}>
+            管理账户
+          </button>
+        </div>
+        <p className="muted">
+          当前账户：<strong>{bootstrap.activeProfile.name}</strong>。练习记录、错题、统计和待修正按账户隔离。
+        </p>
+      </section>
 
       <section className="card card-pad settings-section">
         <div className="section-head tight">

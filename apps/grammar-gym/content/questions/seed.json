@@ -100,6 +100,15 @@
       "explanation": "先行词 city 是地点，从句成分完整，缺地点状语，用关系副词 where。"
     },
     {
+      "id": "seed-relative-006",
+      "topicId": "clauses.relative",
+      "type": "fill",
+      "difficulty": 2,
+      "stem": "The girl who ____ (win) the first prize last year is my sister.",
+      "answers": ["won"],
+      "explanation": "last year 提示一般过去时；who 指代 the girl，从句谓语用 won。"
+    },
+    {
       "id": "seed-participle-001",
       "topicId": "nonfinite.participle",
       "type": "mcq",
@@ -146,6 +155,296 @@
       "stem": "____ (encourage) by the teacher, she decided to try again.",
       "answers": ["Encouraged"],
       "explanation": "she 与 encourage 是被动关系，用过去分词 Encouraged 作状语。"
+    },
+    {
+      "id": "seed-passive-001",
+      "topicId": "voices.passive",
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "The classroom ____ every day.",
+      "options": ["cleans", "is cleaned", "cleaned", "is cleaning"],
+      "answerIndex": 1,
+      "explanation": "classroom 与 clean 是被动关系，一般现在时的被动语态是 is cleaned。"
+    },
+    {
+      "id": "seed-passive-002",
+      "topicId": "voices.passive",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "The bridge ____ in 2010.",
+      "options": ["built", "was built", "is built", "has built"],
+      "answerIndex": 1,
+      "explanation": "in 2010 是具体过去时间，bridge 与 build 是被动关系，用一般过去时的被动 was built。"
+    },
+    {
+      "id": "seed-passive-003",
+      "topicId": "voices.passive",
+      "type": "fill",
+      "difficulty": 3,
+      "stem": "The work ____ (finish) already.",
+      "answers": ["has been finished"],
+      "explanation": "already 提示现在完成时；work 与 finish 是被动关系，用 has been finished。"
+    },
+    {
+      "id": "seed-noun-001",
+      "topicId": "clauses.noun",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "____ he said surprised us.",
+      "options": ["What", "That", "Which", "Whether"],
+      "answerIndex": 0,
+      "explanation": "主语从句中 said 缺宾语，用 what 引导，what 在从句中作宾语。"
+    },
+    {
+      "id": "seed-noun-002",
+      "topicId": "clauses.noun",
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "I don't know ____ he will come.",
+      "options": ["that", "if", "what", "which"],
+      "answerIndex": 1,
+      "explanation": "宾语从句表示“是否”，用 if 或 whether；这里用 if。"
+    },
+    {
+      "id": "seed-noun-003",
+      "topicId": "clauses.noun",
+      "type": "fill",
+      "difficulty": 3,
+      "stem": "It is important that we ____ (learn) from mistakes.",
+      "answers": ["learn", "should learn"],
+      "explanation": "It 作形式主语，that 引导主语从句；important 后的从句用 (should) do，所以填 learn 或 should learn。"
+    },
+    {
+      "id": "seed-adverbial-001",
+      "topicId": "clauses.adverbial",
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "____ it was raining, we decided to go out.",
+      "options": ["Although", "Because", "So", "But"],
+      "answerIndex": 0,
+      "explanation": "前后是让步关系，用 Although 引导让步状语从句；although 不能和 but 连用。"
+    },
+    {
+      "id": "seed-adverbial-002",
+      "topicId": "clauses.adverbial",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "I will call you ____ I arrive in Beijing.",
+      "options": ["while", "as soon as", "so that", "even though"],
+      "answerIndex": 1,
+      "explanation": "表示“一到北京就打电话”，用 as soon as 引导时间状语从句。"
+    },
+    {
+      "id": "seed-adverbial-003",
+      "topicId": "clauses.adverbial",
+      "type": "fill",
+      "difficulty": 2,
+      "stem": "If it ____ (rain) tomorrow, we will stay at home.",
+      "answers": ["rains"],
+      "explanation": "条件状语从句用一般现在时表示将来（主将从现），主语 it 用 rains。"
+    },
+    {
+      "id": "seed-infinitive-001",
+      "topicId": "nonfinite.infinitive",
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "She decided ____ abroad.",
+      "options": ["study", "studying", "to study", "studied"],
+      "answerIndex": 2,
+      "explanation": "decide 后接不定式作宾语，用 decide to do。"
+    },
+    {
+      "id": "seed-infinitive-002",
+      "topicId": "nonfinite.infinitive",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "He got up early ____ the first bus.",
+      "options": ["catch", "catching", "to catch", "caught"],
+      "answerIndex": 2,
+      "explanation": "不定式作目的状语，表示“为了赶上第一班公交车”。"
+    },
+    {
+      "id": "seed-infinitive-003",
+      "topicId": "nonfinite.infinitive",
+      "type": "fill",
+      "difficulty": 2,
+      "stem": "The teacher made us ____ (read) the text aloud.",
+      "answers": ["read"],
+      "explanation": "make sb do sth 中用不带 to 的不定式，所以填 read。"
+    },
+    {
+      "id": "seed-gerund-001",
+      "topicId": "nonfinite.gerund",
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "____ online is a good way to learn English.",
+      "options": ["Read", "Reading", "To read", "Reads"],
+      "answerIndex": 1,
+      "explanation": "动名词作主语，表示一般性的行为，用 Reading。"
+    },
+    {
+      "id": "seed-gerund-002",
+      "topicId": "nonfinite.gerund",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "She is good at ____ pictures.",
+      "options": ["draw", "drawing", "to draw", "drew"],
+      "answerIndex": 1,
+      "explanation": "be good at 中的 at 是介词，后接动名词 drawing。"
+    },
+    {
+      "id": "seed-gerund-003",
+      "topicId": "nonfinite.gerund",
+      "type": "fill",
+      "difficulty": 2,
+      "stem": "I look forward to ____ (hear) from you.",
+      "answers": ["hearing"],
+      "explanation": "look forward to 中的 to 是介词，后接动名词 hearing。"
+    },
+    {
+      "id": "seed-subjunctive-001",
+      "topicId": "mood.subjunctive",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "If I ____ you, I would accept the offer.",
+      "options": ["am", "was", "were", "be"],
+      "answerIndex": 2,
+      "explanation": "与现在事实相反的虚拟条件句，if 从句用 were；主句用 would do。"
+    },
+    {
+      "id": "seed-subjunctive-002",
+      "topicId": "mood.subjunctive",
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "If he had studied harder, he ____ the exam.",
+      "options": ["would pass", "would have passed", "passed", "will pass"],
+      "answerIndex": 1,
+      "explanation": "与过去事实相反的虚拟条件句，主句用 would have done。"
+    },
+    {
+      "id": "seed-subjunctive-003",
+      "topicId": "mood.subjunctive",
+      "type": "fill",
+      "difficulty": 3,
+      "stem": "The doctor suggested that he ____ (rest) for a week.",
+      "answers": ["rest", "should rest"],
+      "explanation": "suggest 表示“建议”时，宾语从句用 (should) do，所以填 rest 或 should rest。"
+    },
+    {
+      "id": "seed-modal-001",
+      "topicId": "modal",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "You ____ worry about it; everything will be fine.",
+      "options": ["mustn't", "needn't", "can't", "shouldn't"],
+      "answerIndex": 1,
+      "explanation": "表示“不必”用 needn't；mustn't 表示“禁止”。"
+    },
+    {
+      "id": "seed-modal-002",
+      "topicId": "modal",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "He ____ be at home now; the light is on.",
+      "options": ["can't", "must", "needn't", "may not"],
+      "answerIndex": 1,
+      "explanation": "灯亮着，表示肯定的推测“一定在家”，用 must。"
+    },
+    {
+      "id": "seed-modal-003",
+      "topicId": "modal",
+      "type": "fill",
+      "difficulty": 3,
+      "stem": "She should ____ (tell) me earlier.",
+      "answers": ["have told"],
+      "explanation": "should have done 表示“本该做而没做”，所以填 have told。"
+    },
+    {
+      "id": "seed-inversion-001",
+      "topicId": "special.inversion",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Never ____ such a beautiful place before.",
+      "options": ["I have seen", "have I seen", "I saw", "did I saw"],
+      "answerIndex": 1,
+      "explanation": "Never 置于句首，句子用部分倒装：have I seen。"
+    },
+    {
+      "id": "seed-inversion-002",
+      "topicId": "special.inversion",
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "Here ____ the bus!",
+      "options": ["comes", "come", "is coming", "came"],
+      "answerIndex": 0,
+      "explanation": "Here 置于句首，主语 the bus 是名词，用完全倒装 Here comes the bus。"
+    },
+    {
+      "id": "seed-inversion-003",
+      "topicId": "special.inversion",
+      "type": "fill",
+      "difficulty": 3,
+      "stem": "Not only ____ (be) he a teacher, but he is also a writer.",
+      "answers": ["is"],
+      "explanation": "Not only 置于句首时，前一分句用部分倒装；主语 he 用 is。"
+    },
+    {
+      "id": "seed-emphasis-001",
+      "topicId": "special.emphasis",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "It was in the park ____ I met him.",
+      "options": ["which", "that", "where", "when"],
+      "answerIndex": 1,
+      "explanation": "这是强调句，强调地点状语 in the park，用 that；去掉 It was...that 后句子完整。"
+    },
+    {
+      "id": "seed-emphasis-002",
+      "topicId": "special.emphasis",
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "It is the teacher ____ helped me.",
+      "options": ["which", "who", "where", "when"],
+      "answerIndex": 1,
+      "explanation": "强调人 the teacher，可用 who 或 that；这里用 who。"
+    },
+    {
+      "id": "seed-emphasis-003",
+      "topicId": "special.emphasis",
+      "type": "fill",
+      "difficulty": 2,
+      "stem": "He ____ (do) like playing basketball.",
+      "answers": ["does"],
+      "explanation": "强调谓语动词 like，用 do/does/did + 动词原形；主语 he 用 does。"
+    },
+    {
+      "id": "seed-article-001",
+      "topicId": "words.article",
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "She is ____ honest girl.",
+      "options": ["a", "an", "the", "/"],
+      "answerIndex": 1,
+      "explanation": "honest 的 h 不发音，以元音音素开头，用 an。"
+    },
+    {
+      "id": "seed-article-002",
+      "topicId": "words.article",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "I go to ____ school by bike every day.",
+      "options": ["a", "an", "the", "/"],
+      "answerIndex": 3,
+      "explanation": "go to school 表示“上学”，是零冠词固定搭配。"
+    },
+    {
+      "id": "seed-article-003",
+      "topicId": "words.article",
+      "type": "fill",
+      "difficulty": 2,
+      "stem": "This is ____ useful book.",
+      "answers": ["a"],
+      "explanation": "useful 以辅音音素 /j/ 开头，用 a，而不是 an。"
     }
   ]
 }

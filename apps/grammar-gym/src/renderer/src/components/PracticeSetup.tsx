@@ -24,14 +24,12 @@ const difficulties = [
 ] as const
 
 export default function PracticeSetup({ bootstrap, initialTopicIds, busy, onStart }: Props) {
-  const demoSet = useMemo(() => new Set(bootstrap.demoTopicIds), [bootstrap.demoTopicIds])
   const allTopics = useMemo(
     () => bootstrap.topics.flatMap((group) => group.topics),
     [bootstrap.topics]
   )
 
-  const isSelectable = (topic: Topic): boolean =>
-    topic.available && (!bootstrap.settings.useMock || demoSet.has(topic.id))
+  const isSelectable = (topic: Topic): boolean => topic.available
 
   const [selected, setSelected] = useState<string[]>(() => {
     const preset = (initialTopicIds ?? []).filter((id) => {
@@ -84,8 +82,7 @@ export default function PracticeSetup({ bootstrap, initialTopicIds, busy, onStar
           <div>
             <strong>演示模式</strong>
             <span>
-              当前只有 {bootstrap.demoTopicIds.length} 个主题带示例题。配置 API Key 后可解锁全部{' '}
-              {availableCount} 个主题。
+              所有 {availableCount} 个主题都有内置示例题；配置 DeepSeek 后可以为每个主题生成更多新题。
             </span>
           </div>
         </div>
@@ -109,7 +106,6 @@ export default function PracticeSetup({ bootstrap, initialTopicIds, busy, onStar
                     const selectedTopic = selected.includes(topic.id)
                     const selectable = isSelectable(topic)
                     const stat = statFor(topic.id)
-                    const needsKey = bootstrap.settings.useMock && topic.available && !demoSet.has(topic.id)
 
                     return (
                       <button
@@ -139,7 +135,6 @@ export default function PracticeSetup({ bootstrap, initialTopicIds, busy, onStar
                             )}
                           </span>
                           {!topic.available && <span className="topic-lock">即将上线</span>}
-                          {needsKey && <span className="topic-lock">需 API Key</span>}
                         </span>
                       </button>
                     )

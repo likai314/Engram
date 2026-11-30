@@ -46,15 +46,19 @@ function todayStartIso(): string {
 async function buildBootstrap(): Promise<Bootstrap> {
   const db = getDb()
   const content = getContent()
-  const settings = getAppSettings(db)
+  const activeProfile = db.getActiveProfile()
+  const settings = getAppSettings(db, activeProfile.id)
 
   return {
     topics: content.groups,
+    profiles: db.listProfiles(),
+    activeProfileId: activeProfile.id,
+    activeProfile,
     settings,
     hasApiKey: await hasApiKey(db),
-    stats: db.getStats(todayStartIso()),
-    topicStats: db.getTopicStats(),
-    recentSessions: db.listSessions(5),
+    stats: db.getStats(activeProfile.id, todayStartIso()),
+    topicStats: db.getTopicStats(activeProfile.id),
+    recentSessions: db.listSessions(activeProfile.id, 5),
     demoTopicIds: content.demoTopicIds,
     version: app.getVersion(),
     dataDir: getDataDir()
@@ -87,7 +91,8 @@ async function startSession(event: IpcMainInvokeEvent, rawInput: unknown): Promi
   const input = (rawInput ?? {}) as Partial<StartSessionInput>
   const db = getDb()
   const content = getContent()
-  const settings = getAppSettings(db)
+  const activeProfile = db.getActiveProfile()
+  const settings = getAppSettings(db, activeProfile.id)
 
   const requestedTopicIds = Array.isArray(input.topicIds)
     ? input.topicIds.filter(
@@ -101,9 +106,10 @@ async function startSession(event: IpcMainInvokeEvent, rawInput: unknown): Promi
   const types = normalizeTypes(input.types)
 
   if (Array.isArray(input.questionIds) && input.questionIds.length > 0) {
+    const flagged = new Set(db.getOpenFlaggedQuestionIds(activeProfile.id))
     const questions = db
       .getQuestionsByIds(input.questionIds.filter((id): id is string => typeof id === 'string'))
-      .filter((question) => question.status !== 'flagged')
+      .filter((question) => question.status !== 'flagged' && !flagged.has(question.id))
 
     if (questions.length === 0) {
       throw new AppError('NO_QUESTIONS', '这些题目已不可用')
@@ -117,7 +123,8 @@ async function startSession(event: IpcMainInvokeEvent, rawInput: unknown): Promi
         types,
         questionIds: questions.map((question) => question.id)
       },
-      questions
+      questions,
+      activeProfile.id
     )
     db.markQuestionsUsed(questions.map((question) => question.id))
     return session
@@ -135,18 +142,33 @@ async function startSession(event: IpcMainInvokeEvent, rawInput: unknown): Promi
       total: count
     } satisfies GenerateProgress)
 
-    const questions = db.pickQuestions({
+    let questions = db.pickQuestions({
       topicIds: requestedTopicIds,
       types,
       difficulty,
       limit: count,
-      source: 'seed'
+      source: 'seed',
+      profileId: activeProfile.id
     })
+
+    // Demo questions are a small fixed set. If the requested difficulty has no
+    // demo items for these topics, fall back to any difficulty instead of
+    // failing the whole session.
+    if (questions.length === 0 && difficulty > 0) {
+      questions = db.pickQuestions({
+        topicIds: requestedTopicIds,
+        types,
+        difficulty: 0,
+        limit: count,
+        source: 'seed',
+        profileId: activeProfile.id
+      })
+    }
 
     if (questions.length === 0) {
       throw new AppError(
         'NO_DEMO_QUESTIONS',
-        '演示模式下这些主题没有示例题。请配置 DeepSeek API Key，或换一个有演示题的主题。'
+        '演示模式下这些主题还没有示例题。请配置 DeepSeek API Key，或换一个主题。'
       )
     }
 
@@ -164,7 +186,8 @@ async function startSession(event: IpcMainInvokeEvent, rawInput: unknown): Promi
         difficulty,
         types
       },
-      questions
+      questions,
+      activeProfile.id
     )
     db.markQuestionsUsed(questions.map((question) => question.id))
     return session
@@ -182,6 +205,7 @@ async function startSession(event: IpcMainInvokeEvent, rawInput: unknown): Promi
       db,
       content,
       apiConfig,
+      profileId: activeProfile.id,
       onProgress
     },
     requestedTopicIds,
@@ -197,7 +221,8 @@ async function startSession(event: IpcMainInvokeEvent, rawInput: unknown): Promi
       difficulty,
       types
     },
-    questions
+    questions,
+    activeProfile.id
   )
   db.markQuestionsUsed(questions.map((question) => question.id))
   return session
@@ -214,12 +239,14 @@ function submitAnswer(rawInput: unknown): {
   }
 
   const db = getDb()
+  const profile = db.getActiveProfile()
   const question = db.getQuestion(input.questionId)
   if (!question) throw new AppError('QUESTION_NOT_FOUND', '题目不存在')
 
   const userAnswer = typeof input.userAnswer === 'string' ? input.userAnswer : ''
   const correct = gradeAnswer(question, userAnswer)
   db.recordAttempt({
+    profileId: profile.id,
     sessionId: input.sessionId,
     question,
     userAnswer,
@@ -236,8 +263,37 @@ function submitAnswer(rawInput: unknown): {
 export function registerIpc(): void {
   handle('app:bootstrap', () => buildBootstrap())
 
+  handle('profiles:create', async (_event, name) => {
+    if (typeof name !== 'string') throw new AppError('PROFILE_NAME_EMPTY', '账户名称不能为空')
+    const db = getDb()
+    const profile = db.createProfile(name)
+    db.setActiveProfileId(profile.id)
+    return buildBootstrap()
+  })
+
+  handle('profiles:switch', async (_event, id) => {
+    if (typeof id !== 'string') throw new AppError('PROFILE_NOT_FOUND', '账户不存在')
+    getDb().setActiveProfileId(id)
+    return buildBootstrap()
+  })
+
+  handle('profiles:rename', async (_event, id, name) => {
+    if (typeof id !== 'string') throw new AppError('PROFILE_NOT_FOUND', '账户不存在')
+    if (typeof name !== 'string') throw new AppError('PROFILE_NAME_EMPTY', '账户名称不能为空')
+    getDb().renameProfile(id, name)
+    return buildBootstrap()
+  })
+
+  handle('profiles:remove', async (_event, id) => {
+    if (typeof id !== 'string') throw new AppError('PROFILE_NOT_FOUND', '账户不存在')
+    getDb().deleteProfile(id)
+    return buildBootstrap()
+  })
+
   handle('settings:save', async (_event, patch) => {
-    saveAppSettings(getDb(), (patch ?? {}) as Partial<AppSettings>)
+    const db = getDb()
+    const profile = db.getActiveProfile()
+    saveAppSettings(db, profile.id, (patch ?? {}) as Partial<AppSettings>)
     return buildBootstrap()
   })
 
@@ -269,19 +325,31 @@ export function registerIpc(): void {
     if (typeof sessionId !== 'string' || !sessionId) {
       throw new AppError('SESSION_NOT_FOUND', '练习记录不存在')
     }
-    return getDb().finishSession(sessionId)
+    const db = getDb()
+    return db.finishSession(sessionId, db.getActiveProfile().id)
   })
 
   handle('question:flag', (_event, questionId, reason) => {
     if (typeof questionId !== 'string') {
       throw new AppError('QUESTION_NOT_FOUND', '题目不存在')
     }
-    getDb().flagQuestion(questionId, typeof reason === 'string' ? reason : '')
+    const db = getDb()
+    db.flagQuestion(
+      db.getActiveProfile().id,
+      questionId,
+      typeof reason === 'string' ? reason : ''
+    )
   })
 
-  handle('questions:wrong', () => getDb().getWrongQuestions())
+  handle('questions:wrong', () => {
+    const db = getDb()
+    return db.getWrongQuestions(db.getActiveProfile().id)
+  })
 
-  handle('questions:flagged', () => getDb().getFlaggedQuestions())
+  handle('questions:flagged', () => {
+    const db = getDb()
+    return db.getFlaggedQuestions(db.getActiveProfile().id)
+  })
 
   handle('question:update', (_event, rawInput) => {
     const parsed = questionUpdateSchema.safeParse(rawInput)
@@ -303,7 +371,10 @@ export function registerIpc(): void {
     return getTopicDoc(topicId)
   })
 
-  handle('sessions:list', () => getDb().listSessions(50))
+  handle('sessions:list', () => {
+    const db = getDb()
+    return db.listSessions(db.getActiveProfile().id, 50)
+  })
 
   handle('data:export', async () => {
     const date = new Date().toISOString().slice(0, 10)
