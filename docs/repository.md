@@ -22,6 +22,9 @@ Engram/
 │       ├── README.md            # required
 │       ├── AGENTS.md            # optional, deltas only
 │       ├── .gitignore           # required
+│       ├── data/                # local-only runtime data, gitignored
+│       ├── resources/           # small static assets
+│       ├── scripts/             # setup and local helpers
 │       └── src/
 ├── knowledge/
 │   ├── README.md
