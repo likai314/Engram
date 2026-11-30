@@ -18,7 +18,10 @@ let hookStarted = false
 let capturing = false
 const pressedKeys = new Set<number>()
 
-type ClipboardSnapshot = Awaited<ReturnType<typeof clipboard.read>>
+interface ClipboardSnapshot {
+  items: Electron.ClipboardItem[]
+  text: string
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -57,35 +60,63 @@ async function waitForModifierRelease(timeoutMs = 800): Promise<void> {
   }
 }
 
-async function restoreClipboard(snapshot: ClipboardSnapshot, previousText: string): Promise<void> {
-  try {
-    if (snapshot.length > 0) {
-      const items: Electron.ClipboardItem[] = []
-      for (const item of snapshot) {
-        const data: Record<string, Blob | Electron.ClipboardBookmark> = {}
-        for (const type of item.types) {
-          const value = await item.getType(type)
-          data[type] = value as Blob | Electron.ClipboardBookmark
-        }
-        items.push(new ClipboardItem(data))
-      }
-      await clipboard.write(items)
-      return
-    }
+async function snapshotClipboard(): Promise<ClipboardSnapshot> {
+  const items: Electron.ClipboardItem[] = []
+  let text = ''
 
-    if (previousText) {
-      await clipboard.writeText(previousText)
+  try {
+    for (const item of await clipboard.read()) {
+      const data: Record<string, Blob | Electron.ClipboardBookmark> = {}
+      for (const type of item.types) {
+        try {
+          data[type] = await item.getType(type)
+        } catch (error) {
+          console.warn(`[capture] skipped clipboard format ${type}`, error)
+        }
+      }
+
+      // An empty clipboard, or one that only holds formats Electron cannot
+      // expose, can yield an item without usable MIME types. Constructing a
+      // ClipboardItem from that throws, so skip it.
+      if (Object.keys(data).length === 0) continue
+
+      try {
+        items.push(new ClipboardItem(data))
+      } catch (error) {
+        console.warn('[capture] skipped unreadable clipboard item', error)
+      }
+    }
+  } catch (error) {
+    console.warn('[capture] failed to read clipboard snapshot', error)
+  }
+
+  try {
+    text = await clipboard.readText()
+  } catch {
+    // Ignore: the clipboard may be locked by another process.
+  }
+
+  return { items, text }
+}
+
+async function restoreClipboard(snapshot: ClipboardSnapshot): Promise<void> {
+  if (snapshot.items.length > 0) {
+    try {
+      await clipboard.write(snapshot.items)
+      return
+    } catch (error) {
+      console.warn('[capture] failed to restore rich clipboard content', error)
+    }
+  }
+
+  try {
+    if (snapshot.text) {
+      await clipboard.writeText(snapshot.text)
     } else {
       clipboard.clear()
     }
-  } catch (error) {
-    console.warn('[capture] failed to restore clipboard', error)
-    try {
-      if (previousText) await clipboard.writeText(previousText)
-      else clipboard.clear()
-    } catch {
-      // Ignore: the clipboard may be locked by another process.
-    }
+  } catch {
+    // Ignore: the clipboard may be locked by another process.
   }
 }
 
@@ -117,12 +148,10 @@ export async function captureSelection(): Promise<CaptureResult> {
 
   capturing = true
   const sentinel = `${SENTINEL_PREFIX}${Date.now()}_${Math.random().toString(36).slice(2)}__`
-  let snapshot: ClipboardSnapshot = []
-  let previousText = ''
+  let snapshot: ClipboardSnapshot = { items: [], text: '' }
 
   try {
-    snapshot = await clipboard.read()
-    previousText = await clipboard.readText()
+    snapshot = await snapshotClipboard()
     await waitForModifierRelease()
     await sleep(50)
 
@@ -146,7 +175,7 @@ export async function captureSelection(): Promise<CaptureResult> {
       error: error instanceof Error ? error.message : '读取选中文字失败。'
     }
   } finally {
-    await restoreClipboard(snapshot, previousText)
+    await restoreClipboard(snapshot)
     capturing = false
   }
 }
