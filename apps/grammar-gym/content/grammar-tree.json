@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "id": "tenses",
+      "name": "时态与语态",
+      "topics": [
+        {
+          "id": "tenses.present-perfect-vs-past",
+          "name": "现在完成 vs 一般过去",
+          "grade": "高一",
+          "difficulty": 2,
+          "summary": "分清“与现在有关”和“具体过去时间”",
+          "doc": "topics/tenses.present-perfect-vs-past.md",
+          "tags": ["时态", "现在完成", "一般过去"]
+        },
+        {
+          "id": "voices.passive",
+          "name": "被动语态",
+          "grade": "高一",
+          "difficulty": 2,
+          "summary": "各时态的被动形式与使用场景",
+          "doc": "topics/voices.passive.md",
+          "tags": ["语态", "被动"]
+        }
+      ]
+    },
+    {
+      "id": "clauses",
+      "name": "从句",
+      "topics": [
+        {
+          "id": "clauses.relative",
+          "name": "定语从句",
+          "grade": "高一",
+          "difficulty": 2,
+          "summary": "关系代词与关系副词的选择",
+          "doc": "topics/clauses.relative.md",
+          "tags": ["从句", "定语从句", "关系词"]
+        },
+        {
+          "id": "clauses.noun",
+          "name": "名词性从句",
+          "grade": "高二",
+          "difficulty": 3,
+          "summary": "主语、宾语、表语、同位语从句",
+          "doc": "topics/clauses.noun.md",
+          "tags": ["从句", "名词性从句", "连接词"]
+        },
+        {
+          "id": "clauses.adverbial",
+          "name": "状语从句",
+          "grade": "高二",
+          "difficulty": 2,
+          "summary": "时间、条件、让步、结果等状语从句",
+          "doc": "topics/clauses.adverbial.md",
+          "tags": ["从句", "状语从句", "连词"]
+        }
+      ]
+    },
+    {
+      "id": "nonfinite",
+      "name": "非谓语动词",
+      "topics": [
+        {
+          "id": "nonfinite.participle",
+          "name": "过去分词",
+          "grade": "高二",
+          "difficulty": 3,
+          "summary": "过去分词作定语、状语和补语",
+          "doc": "topics/nonfinite.participle.md",
+          "tags": ["非谓语", "分词", "过去分词"]
+        },
+        {
+          "id": "nonfinite.infinitive",
+          "name": "动词不定式",
+          "grade": "高一",
+          "difficulty": 2,
+          "summary": "不定式的形式、功能与固定搭配",
+          "doc": "topics/nonfinite.infinitive.md",
+          "tags": ["非谓语", "不定式"]
+        },
+        {
+          "id": "nonfinite.gerund",
+          "name": "动名词",
+          "grade": "高二",
+          "difficulty": 2,
+          "summary": "动名词作主语、宾语与固定搭配",
+          "doc": "topics/nonfinite.gerund.md",
+          "tags": ["非谓语", "动名词"]
+        }
+      ]
+    },
+    {
+      "id": "mood",
+      "name": "语气与情态",
+      "topics": [
+        {
+          "id": "mood.subjunctive",
+          "name": "虚拟语气",
+          "grade": "高二",
+          "difficulty": 3,
+          "summary": "if 虚拟、建议要求与 wish 句型",
+          "doc": "topics/mood.subjunctive.md",
+          "tags": ["语气", "虚拟语气"]
+        },
+        {
+          "id": "modal",
+          "name": "情态动词",
+          "grade": "高一",
+          "difficulty": 2,
+          "summary": "能力、推测、义务与情态动词 + have done",
+          "doc": "topics/modal.md",
+          "tags": ["情态动词", "推测"]
+        }
+      ]
+    },
+    {
+      "id": "special",
+      "name": "特殊句式",
+      "topics": [
+        {
+          "id": "special.inversion",
+          "name": "倒装句",
+          "grade": "高三",
+          "difficulty": 3,
+          "summary": "完全倒装与部分倒装",
+          "doc": "topics/special.inversion.md",
+          "tags": ["特殊句式", "倒装"]
+        },
+        {
+          "id": "special.emphasis",
+          "name": "强调句",
+          "grade": "高三",
+          "difficulty": 2,
+          "summary": "It is...that 与 do/does/did 强调",
+          "doc": "topics/special.emphasis.md",
+          "tags": ["特殊句式", "强调"]
+        }
+      ]
+    },
+    {
+      "id": "words",
+      "name": "词法",
+      "topics": [
+        {
+          "id": "words.article",
+          "name": "冠词",
+          "grade": "高一",
+          "difficulty": 2,
+          "summary": "a/an/the 与零冠词",
+          "doc": "topics/words.article.md",
+          "tags": ["词法", "冠词"]
+        }
+      ]
+    }
+  ]
+}

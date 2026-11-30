@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "seed-tenses-001",
+      "topicId": "tenses.present-perfect-vs-past",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "I ____ this film three times, so I don't want to watch it again.",
+      "options": ["saw", "have seen", "had seen", "was seeing"],
+      "answerIndex": 1,
+      "explanation": "three times 表示到目前为止的经历，用现在完成时 have seen。"
+    },
+    {
+      "id": "seed-tenses-002",
+      "topicId": "tenses.present-perfect-vs-past",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "We ____ each other since we were in primary school.",
+      "options": ["know", "knew", "have known", "had known"],
+      "answerIndex": 2,
+      "explanation": "since 引导的时间状语表示从过去持续到现在，用现在完成时 have known。"
+    },
+    {
+      "id": "seed-tenses-003",
+      "topicId": "tenses.present-perfect-vs-past",
+      "type": "fill",
+      "difficulty": 2,
+      "stem": "He ____ (finish) his homework already, so he can go out now.",
+      "answers": ["has finished"],
+      "explanation": "already 提示现在完成时；主语 he 用 has finished。"
+    },
+    {
+      "id": "seed-tenses-004",
+      "topicId": "tenses.present-perfect-vs-past",
+      "type": "fill",
+      "difficulty": 1,
+      "stem": "Last summer, we ____ (visit) the Great Wall.",
+      "answers": ["visited"],
+      "explanation": "last summer 是具体的过去时间，用一般过去时 visited。"
+    },
+    {
+      "id": "seed-tenses-005",
+      "topicId": "tenses.present-perfect-vs-past",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "—Have you ever been to Shanghai?\n—Yes. I ____ there last year.",
+      "options": ["have gone", "went", "have been", "had been"],
+      "answerIndex": 1,
+      "explanation": "last year 是具体过去时间，不能用现在完成时，用一般过去时 went。"
+    },
+    {
+      "id": "seed-relative-001",
+      "topicId": "clauses.relative",
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "The book ____ I bought yesterday is very interesting.",
+      "options": ["who", "whom", "which", "where"],
+      "answerIndex": 2,
+      "explanation": "先行词 book 是物，关系词在从句中作 bought 的宾语，用 which 或 that。"
+    },
+    {
+      "id": "seed-relative-002",
+      "topicId": "clauses.relative",
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "This is the house ____ we lived in last year.",
+      "options": ["where", "which", "when", "whose"],
+      "answerIndex": 1,
+      "explanation": "从句中 in 后缺宾语，关系词作介词宾语，用 which；where 不能作介词宾语。"
+    },
+    {
+      "id": "seed-relative-003",
+      "topicId": "clauses.relative",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "I still remember the day ____ we first met.",
+      "options": ["which", "that", "when", "where"],
+      "answerIndex": 2,
+      "explanation": "先行词 day 是时间，从句成分完整，缺时间状语，用关系副词 when。"
+    },
+    {
+      "id": "seed-relative-004",
+      "topicId": "clauses.relative",
+      "type": "mcq",
+      "difficulty": 1,
+      "stem": "The girl ____ won the first prize is my sister.",
+      "options": ["who", "which", "where", "when"],
+      "answerIndex": 0,
+      "explanation": "先行词 girl 是人，从句缺主语，用 who（或 that）。"
+    },
+    {
+      "id": "seed-relative-005",
+      "topicId": "clauses.relative",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "Beijing is the city ____ I was born.",
+      "options": ["which", "that", "where", "when"],
+      "answerIndex": 2,
+      "explanation": "先行词 city 是地点，从句成分完整，缺地点状语，用关系副词 where。"
+    },
+    {
+      "id": "seed-participle-001",
+      "topicId": "nonfinite.participle",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "____ from the top of the hill, the city looks beautiful.",
+      "options": ["Seeing", "Seen", "To see", "Having seen"],
+      "answerIndex": 1,
+      "explanation": "city 与 see 是被动关系，用过去分词 Seen 作状语。"
+    },
+    {
+      "id": "seed-participle-002",
+      "topicId": "nonfinite.participle",
+      "type": "mcq",
+      "difficulty": 2,
+      "stem": "The bridge ____ in 2010 is still in good condition.",
+      "options": ["built", "building", "to build", "having built"],
+      "answerIndex": 0,
+      "explanation": "bridge 与 build 是被动关系，用过去分词 built 作定语。"
+    },
+    {
+      "id": "seed-participle-003",
+      "topicId": "nonfinite.participle",
+      "type": "mcq",
+      "difficulty": 3,
+      "stem": "____ his homework, he went out to play.",
+      "options": ["Finished", "Finishing", "Having finished", "To finish"],
+      "answerIndex": 2,
+      "explanation": "完成作业先于出去玩，且 he 是主动完成，用 Having finished 作状语。"
+    },
+    {
+      "id": "seed-participle-004",
+      "topicId": "nonfinite.participle",
+      "type": "fill",
+      "difficulty": 2,
+      "stem": "The problem ____ (discuss) at the meeting yesterday was very important.",
+      "answers": ["discussed"],
+      "explanation": "problem 与 discuss 是被动关系，用过去分词 discussed 作定语。"
+    },
+    {
+      "id": "seed-participle-005",
+      "topicId": "nonfinite.participle",
+      "type": "fill",
+      "difficulty": 2,
+      "stem": "____ (encourage) by the teacher, she decided to try again.",
+      "answers": ["Encouraged"],
+      "explanation": "she 与 encourage 是被动关系，用过去分词 Encouraged 作状语。"
+    }
+  ]
+}
