@@ -34,6 +34,38 @@ export function isInputTooLong(text: string): boolean {
   return normalizeInput(text).length > MAX_INPUT_CHARS
 }
 
+export function isEnglishWordOrPhrase(text: string): boolean {
+  const normalized = text.trim()
+  if (!normalized) return false
+
+  if (/^[A-Za-z][A-Za-z'’-]*[.!?,;:]?$/.test(normalized)) return true
+  if (/[.!?。！？]/.test(normalized)) return false
+
+  const words = normalized.split(/\s+/).filter(Boolean)
+  if (words.length < 2 || words.length > 4) return false
+  if (!words.every((word) => /^[A-Za-z][A-Za-z'’-]*$/.test(word))) return false
+
+  // Short subject-led strings such as "This is fine" or "I love you"
+  // are sentences even without punctuation.
+  if (/^(i|you|he|she|it|we|they|this|that|these|those)$/i.test(words[0])) {
+    return false
+  }
+
+  return true
+}
+
+export function defaultActionForText(text: string): string | null {
+  const language = detectLanguage(text)
+
+  if (language === 'zh') return 'translate-en'
+  if (language === 'mixed') return 'translate-zh'
+  if (language === 'en') {
+    return isEnglishWordOrPhrase(text) ? 'translate-zh' : 'grammar'
+  }
+
+  return null
+}
+
 export function previewText(text: string, max = 120): string {
   const singleLine = text.replace(/\s+/g, ' ').trim()
   return singleLine.length > max ? `${singleLine.slice(0, max - 1)}…` : singleLine

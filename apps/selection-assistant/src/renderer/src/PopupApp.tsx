@@ -5,7 +5,12 @@ import {
   getAction
 } from '../../shared/actions'
 import { extractCorrection } from '../../shared/markdown'
-import { classifyInput, detectLanguage, MAX_INPUT_CHARS } from '../../shared/text'
+import {
+  classifyInput,
+  defaultActionForText,
+  detectLanguage,
+  MAX_INPUT_CHARS
+} from '../../shared/text'
 import type { HistoryEntry, PopupOpenPayload } from '../../shared/types'
 import { DiffView } from './components/DiffView'
 import { Markdown } from './components/Markdown'
@@ -155,11 +160,12 @@ export default function PopupApp(): React.JSX.Element {
     setErrorCode(payload.error ? 'CAPTURE_FAILED' : null)
     setCopiedMode(null)
 
-    if (payload.autoAction && payload.text.trim()) {
+    const actionToRun = payload.autoAction ?? defaultActionForText(payload.text)
+    if (actionToRun && payload.text.trim() && !payload.error) {
       if (profileId) {
-        void run(payload.autoAction, payload.text)
+        void run(actionToRun, payload.text)
       } else {
-        pendingAutoRef.current = { action: payload.autoAction, text: payload.text }
+        pendingAutoRef.current = { action: actionToRun, text: payload.text }
       }
     } else {
       pendingAutoRef.current = null

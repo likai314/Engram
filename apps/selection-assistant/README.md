@@ -64,6 +64,7 @@ Hotkeys are global. The menu shortcut is configurable in Settings; the action sh
 - Close it with the `×` button (or `Esc`); the next summon returns to the default corner.
 - Clicking outside does not close it.
 - Grammar and polish results show the clean final text first; deletion/addition marks are behind “查看差异”.
+- Default action: English words and short phrases translate to Chinese; English sentences and paragraphs use grammar correction; Chinese translates to English; mixed input translates to Chinese.
 
 ## Mock LLM
 
@@ -137,7 +138,7 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 ## Verification
 
 - `npm run typecheck` passes.
-- `npm test`: 36 tests pass.
+- `npm test`: 43 tests pass.
 - `npm run build` passes.
 - Headless smoke test: profile creation, API configuration, mock streaming, and history persistence.
 - Manual capture verification is still needed in Chrome/Edge, Teams, WeChat, Outlook, and VS Code chat.
@@ -147,6 +148,7 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 - [ ] Select text in Chrome/Edge, press the menu shortcut (`Alt+Q` by default); the popup opens at the bottom-right of the active display.
 - [ ] Drag the popup by its title bar; the height shrinks to fit short results and scrolls long ones.
 - [ ] Confirm the popup does not steal focus from the source application.
+- [ ] Open with a word, an English sentence, and Chinese text; confirm the default action runs automatically.
 - [ ] With the popup still open, select another sentence in the source app and press the menu shortcut; the same popup updates in place.
 - [ ] Close it with `×`, summon it again, and confirm it returns to the bottom-right corner.
 - [ ] Press `Ctrl+Alt+1` with the same selection; translation starts automatically.
