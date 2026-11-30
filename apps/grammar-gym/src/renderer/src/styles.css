@@ -105,11 +105,14 @@ p {
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: var(--accent);
-  color: #fff;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+  background: linear-gradient(135deg, #2a8f6b, #145a42);
   box-shadow: 0 8px 18px rgba(31, 122, 90, 0.22);
+}
+
+.brand-mark svg {
+  display: block;
+  width: 30px;
+  height: 30px;
 }
 
 .brand div:last-child {

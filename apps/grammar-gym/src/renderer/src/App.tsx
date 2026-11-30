@@ -398,7 +398,20 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">GG</div>
+          <div className="brand-mark" aria-hidden="true">
+            <svg viewBox="80 90 360 330">
+              <rect x="108" y="124" width="296" height="212" rx="48" fill="#fff" />
+              <path d="M224 320 L144 392 L180 316 Z" fill="#fff" />
+              <path
+                d="M180 232 L228 280 L328 180"
+                fill="none"
+                stroke="#1F7A5A"
+                strokeWidth="24"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
           <div>
             <strong>Grammar Gym</strong>
             <span>语法健身房</span>
