@@ -1014,6 +1014,40 @@ code {
   font-size: 13px;
 }
 
+.final-result {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #0f1219;
+}
+
+.final-result .section-label {
+  margin-bottom: 7px;
+}
+
+.final-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.diff-disclosure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.diff-disclosure > .btn {
+  align-self: flex-end;
+}
+
+.diff-panel {
+  width: 100%;
+}
+
 .diff-legend {
   display: flex;
   gap: 8px;

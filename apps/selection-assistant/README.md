@@ -63,6 +63,7 @@ Hotkeys are global. The menu shortcut is configurable in Settings; the action sh
 - Drag it by the title bar; while it stays open, later updates keep the position you chose.
 - Close it with the `×` button (or `Esc`); the next summon returns to the default corner.
 - Clicking outside does not close it.
+- Grammar and polish results show the clean final text first; deletion/addition marks are behind “查看差异”.
 
 ## Mock LLM
 
@@ -152,5 +153,6 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 - [ ] Repeat in Teams, WeChat, Outlook, and VS Code chat.
 - [ ] After each capture, confirm the previous clipboard content is restored.
 - [ ] Try a word and a paragraph; confirm the word response shows the English definition before the Chinese one.
+- [ ] For grammar and polish, check the clean “最终结果” first; expand “查看差异” to see the marked changes.
 - [ ] For grammar and polish, check both “copy result only” and “copy result + explanation”.
 - [ ] Check Settings → History for the captured entries.
