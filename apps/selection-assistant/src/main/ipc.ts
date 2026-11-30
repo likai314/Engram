@@ -113,7 +113,7 @@ const MAX_IMPORT_BYTES = 50 * 1024 * 1024
 
 function exportFileName(): string {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-  return `engram-backup-${stamp}.json`
+  return `selection-assistant-backup-${stamp}.json`
 }
 
 export function registerIpc(): void {
@@ -340,7 +340,7 @@ export function registerIpc(): void {
     const data = getDb().exportData(scope, activeId, app.getVersion())
     const defaultPath = join(app.getPath('documents'), exportFileName())
     const options: Electron.SaveDialogOptions = {
-      title: '导出 Engram 数据',
+      title: '导出 Selection Assistant 数据',
       defaultPath,
       filters: [{ name: 'JSON', extensions: ['json'] }]
     }
@@ -363,7 +363,7 @@ export function registerIpc(): void {
 
   handle<ImportResult>('data:import', async () => {
     const options: Electron.OpenDialogOptions = {
-      title: '导入 Engram 数据',
+      title: '导入 Selection Assistant 数据',
       properties: ['openFile'],
       filters: [{ name: 'JSON', extensions: ['json'] }]
     }

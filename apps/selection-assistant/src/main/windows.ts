@@ -28,7 +28,7 @@ function preloadPath(): string {
 }
 
 function iconPath(): string {
-  return join(app.getAppPath(), 'resources', 'tray.png')
+  return join(app.getAppPath(), 'resources', 'icon.png')
 }
 
 function loadPage(win: BrowserWindow, page: 'index' | 'popup'): void {
@@ -50,7 +50,7 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 900,
     minHeight: 580,
     show: false,
-    title: 'Engram 划词助手',
+    title: 'Selection Assistant 划词助手',
     backgroundColor: '#0f1115',
     autoHideMenuBar: true,
     icon: iconPath(),
@@ -134,7 +134,7 @@ function createPopupWindow(): BrowserWindow {
     transparent: true,
     backgroundColor: '#00000000',
     hasShadow: true,
-    title: 'Engram',
+    title: 'Selection Assistant',
     icon: iconPath(),
     webPreferences: {
       preload: preloadPath(),

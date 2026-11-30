@@ -160,8 +160,8 @@ code {
   display: grid;
   place-items: center;
   border-radius: 11px;
-  background: linear-gradient(135deg, #8aa7ff, #5a76e8);
-  color: #0b1020;
+  background: linear-gradient(135deg, #3e7bfa, #7c4dff);
+  color: #ffd166;
   font-weight: 750;
   font-size: 16px;
   box-shadow: 0 6px 18px rgba(90, 118, 232, 0.28);
@@ -905,8 +905,8 @@ code {
   display: grid;
   place-items: center;
   border-radius: 13px;
-  background: linear-gradient(135deg, #8aa7ff, #5a76e8);
-  color: #0b1020;
+  background: linear-gradient(135deg, #3e7bfa, #7c4dff);
+  color: #ffd166;
   font-weight: 750;
   font-size: 18px;
 }
@@ -1148,15 +1148,19 @@ code {
   display: grid;
   place-items: center;
   border-radius: 8px;
-  background: linear-gradient(135deg, #8aa7ff, #5a76e8);
-  color: #0b1020;
-  font-size: 12px;
+  background: linear-gradient(135deg, #3e7bfa, #7c4dff);
+  color: #ffd166;
+  font-size: 11px;
   font-weight: 750;
 }
 
 .popup-title {
+  min-width: 0;
+  overflow: hidden;
   font-size: 13px;
   font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chip {

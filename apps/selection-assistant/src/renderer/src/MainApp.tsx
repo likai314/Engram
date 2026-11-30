@@ -9,8 +9,8 @@ function LoadingScreen(): React.JSX.Element {
   return (
     <div className="onboarding">
       <div className="loading-card">
-        <div className="brand-mark">E</div>
-        <div className="muted">正在打开 Engram…</div>
+        <div className="brand-mark" aria-hidden="true">✦</div>
+        <div className="muted">正在打开 Selection Assistant…</div>
       </div>
     </div>
   )
@@ -174,9 +174,9 @@ export default function MainApp(): React.JSX.Element {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">E</div>
+          <div className="brand-mark" aria-hidden="true">✦</div>
           <div>
-            <div className="brand-name">Engram</div>
+            <div className="brand-name">Selection Assistant</div>
             <div className="brand-sub">划词助手</div>
           </div>
         </div>

@@ -1,4 +1,6 @@
 import { app, dialog, Menu } from 'electron'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { startInputHook, stopInputHook } from './capture'
 import { registerIpc } from './ipc'
 import { registerGlobalShortcuts, unregisterGlobalShortcuts } from './shortcuts'
@@ -6,7 +8,15 @@ import { closeStorage, initStorage } from './storage'
 import { destroyTray, setupTray } from './tray'
 import { createMainWindow, setQuitting, showMainWindow } from './windows'
 
-app.setName('Engram Selection Assistant')
+app.setName('Selection Assistant')
+
+// safeStorage keeps its encryption key in the userData directory. Reuse the
+// pre-rebrand directory when it exists so saved API keys stay decryptable.
+const legacyUserData = join(app.getPath('appData'), 'Engram Selection Assistant')
+if (existsSync(join(legacyUserData, 'Local State'))) {
+  app.setPath('userData', legacyUserData)
+}
+
 app.setAppUserModelId('com.engram.selectionassistant')
 
 process.on('uncaughtException', (error) => {
@@ -34,7 +44,7 @@ if (!gotLock) {
         initStorage()
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
-        dialog.showErrorBox('Engram 启动失败', `无法打开本地数据库：\n${message}`)
+        dialog.showErrorBox('Selection Assistant 启动失败', `无法打开本地数据库：\n${message}`)
         app.quit()
         return
       }
@@ -62,7 +72,7 @@ if (!gotLock) {
     })
     .catch((error) => {
       console.error('[main] startup failed', error)
-      dialog.showErrorBox('Engram 启动失败', String(error))
+      dialog.showErrorBox('Selection Assistant 启动失败', String(error))
       app.quit()
     })
 

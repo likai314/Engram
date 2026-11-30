@@ -14,11 +14,11 @@ export function setupTray(): void {
   }
 
   tray = new Tray(icon)
-  tray.setToolTip('Engram 划词助手')
+  tray.setToolTip('Selection Assistant 划词助手')
   tray.setContextMenu(
     Menu.buildFromTemplate([
       {
-        label: '打开 Engram',
+        label: '打开 Selection Assistant',
         click: () => showMainWindow()
       },
       {

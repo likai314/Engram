@@ -30,9 +30,9 @@ export function Onboarding({ onCreate }: OnboardingProps): React.JSX.Element {
     <div className="onboarding">
       <div className="onboarding-card">
         <div className="brand brand-large">
-          <div className="brand-mark">E</div>
+          <div className="brand-mark" aria-hidden="true">✦</div>
           <div>
-            <div className="brand-name">Engram</div>
+            <div className="brand-name">Selection Assistant</div>
             <div className="brand-sub">划词助手</div>
           </div>
         </div>

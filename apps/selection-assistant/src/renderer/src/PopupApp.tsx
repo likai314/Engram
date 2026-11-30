@@ -303,8 +303,8 @@ export default function PopupApp(): React.JSX.Element {
             <span className="drag-grip" aria-hidden="true">
               ⋮⋮
             </span>
-            <span className="brand-dot">E</span>
-            <span className="popup-title">Engram</span>
+            <span className="brand-dot" aria-hidden="true">✦</span>
+            <span className="popup-title">Selection Assistant</span>
             <span className="chip">{LANGUAGE_LABELS[language]}</span>
             <span className="chip">{KIND_LABELS[kind]}</span>
           </div>
