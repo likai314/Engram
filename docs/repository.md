@@ -1,0 +1,38 @@
+# Repository Layout
+
+Current layout of the Engram monorepo. Update this file when the structure changes.
+
+```text
+Engram/
+├── AGENTS.md                     # repository-wide agent contract
+├── PROJECT_CONTEXT.template.md   # committed template
+├── PROJECT_CONTEXT.md            # local-only, gitignored
+├── USER.template.md              # committed template
+├── USER.md                       # local-only, gitignored
+├── README.md
+├── LICENSE
+├── .gitignore
+├── .gitattributes
+├── .githooks/
+│   └── pre-commit               # blocks local-only files
+├── apps/
+│   ├── README.md
+│   └── <app-name>/              # one deployable unit
+│       ├── README.md            # required
+│       ├── AGENTS.md            # optional, deltas only
+│       ├── .gitignore           # required
+│       └── src/
+├── knowledge/
+│   ├── README.md
+│   └── <topic>/                 # vocabulary, grammar, reading, ...
+├── docs/
+│   ├── README.md
+│   ├── apps.md                  # app registry
+│   ├── repository.md            # this file
+│   └── decisions/               # ADRs
+└── scripts/                     # repository-level scripts
+```
+
+## Contracts
+
+Each app follows `apps/README.md`; learning content follows `knowledge/README.md`; documentation and ADRs follow `docs/README.md`.

@@ -1,0 +1,5 @@
+# Keep shell hooks LF so they run on Windows and Unix.
+.githooks/* text eol=lf
+
+# PowerShell scripts use CRLF on Windows.
+*.ps1 text eol=crlf

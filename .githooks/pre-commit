@@ -1,0 +1,22 @@
+#!/bin/sh
+# Reject commits that stage local-only context files.
+# These files are gitignored; this catches `git add -f` and similar.
+
+blocked=$(git diff --cached --name-only --diff-filter=ACMR |
+    grep -Fx -e 'PROJECT_CONTEXT.md' -e 'USER.md' || true)
+
+if [ -n "$blocked" ]; then
+    printf '\n' >&2
+    printf 'ERROR: refusing to commit local-only context files:\n' >&2
+    printf '%s\n' "$blocked" | sed 's/^/  - /' >&2
+    printf '\n' >&2
+    printf 'These files must stay on your machine:\n' >&2
+    printf '  PROJECT_CONTEXT.md  (copy of PROJECT_CONTEXT.template.md)\n' >&2
+    printf '  USER.md             (copy of USER.template.md)\n' >&2
+    printf '\n' >&2
+    printf 'Unstage them with:\n' >&2
+    printf '  git restore --staged PROJECT_CONTEXT.md USER.md\n' >&2
+    exit 1
+fi
+
+exit 0
