@@ -10,7 +10,7 @@ interface DiffViewProps {
 }
 
 export function DiffView({ original, result, targetTitles }: DiffViewProps): React.JSX.Element {
-  const [showDiff, setShowDiff] = useState(false)
+  const [showDiff, setShowDiff] = useState(true)
   const sections = useMemo(() => parseSections(result), [result])
   const target = sections.find((section) =>
     targetTitles.some((title) => section.title.includes(title))

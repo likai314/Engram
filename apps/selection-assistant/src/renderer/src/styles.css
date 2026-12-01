@@ -1101,7 +1101,11 @@ code {
 }
 
 .popup-root {
+  box-sizing: border-box;
+  height: 100%;
   padding: 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .popup-card {

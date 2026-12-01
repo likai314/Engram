@@ -5,6 +5,7 @@ import type { AppPage, PopupOpenPayload } from '../shared/types'
 
 const POPUP_WIDTH = 440
 const DEFAULT_POPUP_HEIGHT = 360
+const MIN_POPUP_WIDTH = 360
 const MIN_POPUP_HEIGHT = 240
 const MAX_POPUP_HEIGHT = 560
 
@@ -14,6 +15,9 @@ let dismissHookInstalled = false
 let quitting = false
 let pendingPopup: PopupOpenPayload | null = null
 let pendingPage: AppPage | null = null
+let popupUserResized = false
+let popupPinned = false
+let popupTopmostTimer: NodeJS.Timeout | null = null
 
 export function setQuitting(value: boolean): void {
   quitting = value
@@ -125,7 +129,9 @@ function createPopupWindow(): BrowserWindow {
     height: DEFAULT_POPUP_HEIGHT,
     show: false,
     frame: false,
-    resizable: false,
+    resizable: true,
+    minWidth: MIN_POPUP_WIDTH,
+    minHeight: MIN_POPUP_HEIGHT,
     maximizable: false,
     minimizable: false,
     fullscreenable: false,
@@ -150,10 +156,22 @@ function createPopupWindow(): BrowserWindow {
   popupWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
   popupWindow.on('focus', () => {
-    popupWindow?.setAlwaysOnTop(true, 'screen-saver')
+    applyPopupTopmost(true)
+  })
+
+  popupWindow.on('blur', () => {
+    // Losing focus to another window while the pointer is outside means the
+    // user clicked that window; release the temporary topmost level.
+    if (popupPinned && !isCursorInsidePopup()) applyPopupTopmost(false)
+  })
+
+  popupWindow.on('will-resize', () => {
+    popupUserResized = true
   })
 
   popupWindow.on('closed', () => {
+    stopPopupTopmostWatchdog()
+    popupPinned = false
     popupWindow = null
   })
 
@@ -162,25 +180,75 @@ function createPopupWindow(): BrowserWindow {
   return popupWindow
 }
 
+function applyPopupTopmost(pinned: boolean): void {
+  const win = popupWindow
+  if (!win || win.isDestroyed()) return
+
+  popupPinned = pinned
+  if (pinned) {
+    win.setAlwaysOnTop(true, 'screen-saver', 1)
+    win.moveTop()
+    startPopupTopmostWatchdog()
+  } else {
+    stopPopupTopmostWatchdog()
+    win.setAlwaysOnTop(false)
+  }
+}
+
+function isCursorInsidePopup(): boolean {
+  const win = popupWindow
+  if (!win || win.isDestroyed()) return false
+
+  const bounds = win.getBounds()
+  const point = screen.getCursorScreenPoint()
+  return (
+    point.x >= bounds.x &&
+    point.x <= bounds.x + bounds.width &&
+    point.y >= bounds.y &&
+    point.y <= bounds.y + bounds.height
+  )
+}
+
+function startPopupTopmostWatchdog(): void {
+  if (popupTopmostTimer) return
+
+  // Some fullscreen apps repaint over a windowed overlay and reclaim the
+  // top of the z-order. Reassert the level while the popup is pinned.
+  popupTopmostTimer = setInterval(() => {
+    if (!popupPinned || !isPopupVisible()) return
+    const win = popupWindow
+    if (!win || win.isDestroyed()) return
+    win.setAlwaysOnTop(true, 'screen-saver', 1)
+    win.moveTop()
+  }, 250)
+}
+
+function stopPopupTopmostWatchdog(): void {
+  if (!popupTopmostTimer) return
+  clearInterval(popupTopmostTimer)
+  popupTopmostTimer = null
+}
+
 function installPopupDismissHook(): void {
   if (dismissHookInstalled) return
   dismissHookInstalled = true
 
+  let pointerDownSeen = false
+
+  function releaseIfOutside(): void {
+    if (!isPopupVisible() || !popupPinned) return
+    if (!isCursorInsidePopup()) applyPopupTopmost(false)
+  }
+
   uIOhook.on('mousedown', () => {
-    if (!isPopupVisible()) return
-    const bounds = popupWindow?.getBounds()
-    if (!bounds) return
+    pointerDownSeen = true
+    releaseIfOutside()
+  })
 
-    const point = screen.getCursorScreenPoint()
-    const inside =
-      point.x >= bounds.x &&
-      point.x <= bounds.x + bounds.width &&
-      point.y >= bounds.y &&
-      point.y <= bounds.y + bounds.height
-
-    // Clicking elsewhere releases the temporary topmost level so the popup
-    // can be covered by other windows again.
-    if (!inside) popupWindow?.setAlwaysOnTop(false)
+  uIOhook.on('mouseup', () => {
+    // Fallback for environments where the mouse-down hook is not delivered.
+    if (!pointerDownSeen) releaseIfOutside()
+    pointerDownSeen = false
   })
 
   uIOhook.on('keydown', (event) => {
@@ -219,6 +287,7 @@ function positionPopup(win: BrowserWindow): void {
   const x = area.x + area.width - width - margin
   const y = area.y + area.height - height - margin
 
+  popupUserResized = false
   win.setBounds({ x: Math.round(x), y: Math.round(y), width, height })
 }
 
@@ -228,12 +297,17 @@ export function resizePopup(requestedHeight: number): void {
   const bounds = popupWindow.getBounds()
   const display = screen.getDisplayMatching(bounds)
   const area = display.workArea
-  const width = Math.min(POPUP_WIDTH, area.width - 16)
+  const maxWidth = Math.max(MIN_POPUP_WIDTH, area.width - 16)
+  const width = Math.min(Math.max(MIN_POPUP_WIDTH, bounds.width), maxWidth)
   const height = Math.min(
     MAX_POPUP_HEIGHT,
     Math.max(MIN_POPUP_HEIGHT, Math.ceil(requestedHeight)),
     area.height - 16
   )
+
+  // A manual resize may make the window taller, but content that grows
+  // afterwards must still fit; never shrink a manually sized window.
+  if (popupUserResized && height <= bounds.height) return
 
   let x = bounds.x
   let y = bounds.y
@@ -252,9 +326,8 @@ export async function showPopup(payload: PopupOpenPayload): Promise<void> {
   const wasVisible = win.isVisible()
   if (!wasVisible) positionPopup(win)
   win.setSkipTaskbar(false)
-  win.setAlwaysOnTop(true, 'screen-saver')
   win.showInactive()
-  win.moveTop()
+  applyPopupTopmost(true)
   if (!win.webContents.isDestroyed()) {
     win.webContents.send('popup:open', payload)
   }
@@ -267,6 +340,8 @@ export function consumePendingPopup(): PopupOpenPayload | null {
 }
 
 export function hidePopup(): void {
+  stopPopupTopmostWatchdog()
+  popupPinned = false
   popupWindow?.hide()
   popupWindow?.setSkipTaskbar(true)
   popupWindow?.setAlwaysOnTop(false)

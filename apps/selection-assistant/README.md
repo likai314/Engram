@@ -60,12 +60,13 @@ Hotkeys are global. The menu shortcut is configurable in Settings; the action sh
 ## Popup
 
 - Opens in the bottom-right corner of the active display, out of the reading area.
-- Summoning raises it to the top, including over fullscreen apps. Clicking another window releases the topmost level so it can be covered.
+- Summoning raises it to the top, including over fullscreen apps. While summoned it keeps reasserting that level so an actively updating fullscreen app does not cover it. Clicking another window releases the topmost level so it can be covered.
 - While visible it has a taskbar entry; click the taskbar icon, click the popup, or press the menu shortcut to bring it back.
 - Drag it by the title bar; while it stays open, later updates keep the position you chose.
+- Drag any window edge or corner to resize it. Manual resizing pauses automatic height fitting for that popup session; content that grows still expands the window, and content taller than the window scrolls instead of being clipped. Close and reopen to return to auto-height.
 - Close it with the `×` button (or `Esc`); the next summon returns to the default corner.
 - Clicking outside does not close it.
-- Grammar and polish results show the clean final text first; deletion/addition marks are behind “查看差异”.
+- Grammar and polish results show the clean final text first; deletion/addition marks are shown by default under “查看差异” and can be collapsed.
 - Default action: English words and short phrases translate to Chinese; English sentences and paragraphs use grammar correction; Chinese translates to English; mixed input translates to Chinese.
 
 ## Mock LLM
@@ -148,9 +149,10 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 ## Manual capture checklist
 
 - [ ] Select text in Chrome/Edge, press the menu shortcut (`Alt+Q` by default); the popup opens at the bottom-right of the active display.
-- [ ] In a fullscreen app, summon the popup; it appears above. Click the fullscreen app, then use the taskbar icon or shortcut to bring the popup back.
+- [ ] In a fullscreen app that keeps updating, summon the popup; it stays above. Click the fullscreen app, then use the taskbar icon or shortcut to bring the popup back.
 - [ ] Click another window over the popup; it can be covered. Click the popup to bring it back to the front.
 - [ ] Drag the popup by its title bar; the height shrinks to fit short results and scrolls long ones.
+- [ ] Drag a popup edge or corner to resize it; content reflows and scrolls. Close and reopen to restore automatic height.
 - [ ] Confirm the popup does not steal focus from the source application.
 - [ ] Open with a word, an English sentence, and Chinese text; confirm the default action runs automatically.
 - [ ] With the popup still open, select another sentence in the source app and press the menu shortcut; the same popup updates in place.
@@ -159,6 +161,6 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 - [ ] Repeat in Teams, WeChat, Outlook, and VS Code chat.
 - [ ] After each capture, confirm the previous clipboard content is restored.
 - [ ] Try a word and a paragraph; confirm the word response shows the English definition before the Chinese one.
-- [ ] For grammar and polish, check the clean “最终结果” first; expand “查看差异” to see the marked changes.
+- [ ] For grammar and polish, check the clean “最终结果” first; the marked changes are expanded by default and can be collapsed.
 - [ ] For grammar and polish, check both “copy result only” and “copy result + explanation”.
 - [ ] Check Settings → History; new entries are recorded for grammar correction and polish only, while older translation/explanation entries still appear.
