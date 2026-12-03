@@ -76,7 +76,7 @@ export default function SettingsPage({
       const next = await window.grammarGym.saveApiKey(apiKey.trim())
       onChanged(next)
       setApiKey('')
-      onToast('API Key 已保存，已切换到 DeepSeek 出题。')
+      onToast('API Key 已保存到本机，已切换到 DeepSeek 出题；重启后无需重填。')
     } catch (saveError) {
       onToast(errorMessage(saveError), 'error')
     } finally {
@@ -191,6 +191,11 @@ export default function SettingsPage({
               type="password"
               value={apiKey}
               onChange={(event) => setApiKey(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                event.preventDefault()
+                if (apiKey.trim() && !savingKey) void saveKey()
+              }}
               placeholder={bootstrap.hasApiKey ? '已保存，留空不修改' : 'sk-...'}
               autoComplete="off"
             />
@@ -207,6 +212,11 @@ export default function SettingsPage({
               </button>
             )}
           </div>
+          {bootstrap.hasApiKey && !apiKey && (
+            <p className="muted small">
+              API Key 已加密保存在本机，出于安全考虑不会回填到输入框；留空即可继续使用。
+            </p>
+          )}
         </label>
 
         <div className="toggle-row">

@@ -45,6 +45,8 @@ npm start
 
 1. 首次启动默认是**演示模式**，13 个语法主题都有内置示例题，不需要 API Key。
 2. 打开**设置**，填写 DeepSeek API Key，点“保存 Key”。保存成功后会自动切换到 DeepSeek 出题。
+   - 保存后输入框会清空，但 Key 已加密保存在本机；重启后留空即可，不需要重新填写。
+   - 在 Key 输入框按 Enter 也可以保存。
 3. 默认配置：
    - Base URL: `https://api.deepseek.com`
    - Model: `deepseek-flash`
