@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   AnswerResult,
   Bootstrap,
@@ -44,6 +44,7 @@ export default function SessionPage({
   const [flagOpen, setFlagOpen] = useState(false)
   const [flagReason, setFlagReason] = useState('')
   const [flagSubmitted, setFlagSubmitted] = useState(false)
+  const fillInputRef = useRef<HTMLInputElement>(null)
 
   const question = session.questions[index]
   const topic = question ? findTopic(bootstrap.topics, question.topicId) : null
@@ -112,9 +113,17 @@ export default function SessionPage({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (flagOpen || isEditableTarget(event.target)) return
+      if (flagOpen) return
 
       if (!result) {
+        if (event.key === 'Enter' && event.target === fillInputRef.current) {
+          if (event.isComposing) return
+          event.preventDefault()
+          void submit()
+          return
+        }
+        if (isEditableTarget(event.target)) return
+
         if (question?.type === 'mcq' && /^[1-4]$/.test(event.key)) {
           setSelected(String(Number(event.key) - 1))
           return
@@ -126,7 +135,10 @@ export default function SessionPage({
         return
       }
 
+      // Electron keeps focus on the disabled fill input after submitting,
+      // so Enter still needs to advance here.
       if (event.key === 'Enter') {
+        if (event.target instanceof HTMLButtonElement && !event.target.disabled) return
         event.preventDefault()
         void next()
       }
@@ -215,6 +227,7 @@ export default function SessionPage({
           ) : (
             <div className="fill-wrap">
               <input
+                ref={fillInputRef}
                 className="fill-input"
                 value={fill}
                 onChange={(event) => {
