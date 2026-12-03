@@ -7,8 +7,8 @@ export default function Stem({ text, className }: { text: string; className?: st
     <div className={cn('stem-text', className)}>
       {parts.map((part, index) =>
         /^_{2,}$/.test(part) ? (
-          <span className="blank" key={index}>
-            ____
+          <span className="blank" key={index} aria-label="填空">
+            &nbsp;
           </span>
         ) : (
           <span key={index}>{part}</span>
