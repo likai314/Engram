@@ -20,7 +20,7 @@ import type {
 import { normalizeStemKey } from '../shared/grade'
 import { AppError } from '../shared/errors'
 
-const SCHEMA_VERSION = 2
+const SCHEMA_VERSION = 3
 
 interface ProfileRow {
   id: string
@@ -136,7 +136,6 @@ export interface PickQuestionsOptions {
   types: QuestionType[]
   difficulty: number
   limit: number
-  source?: QuestionSource
   excludeIds?: string[]
   profileId?: string
 }
@@ -301,6 +300,22 @@ export class GrammarDb {
       }
 
       this.db.exec('PRAGMA user_version = 2;')
+    }
+
+    if (version < 3) {
+      // Demo questions are no longer part of the product. Remove the bank and
+      // the attempts/flags that depend on it.
+      this.db.exec(`
+        DELETE FROM attempts WHERE question_id IN (
+          SELECT id FROM questions WHERE source = 'seed'
+        );
+        DELETE FROM flags WHERE question_id IN (
+          SELECT id FROM questions WHERE source = 'seed'
+        );
+        DELETE FROM questions WHERE source = 'seed';
+        DELETE FROM settings WHERE key = 'useMock';
+        PRAGMA user_version = 3;
+      `)
     }
   }
 
@@ -504,59 +519,6 @@ export class GrammarDb {
     }
   }
 
-  private upsertSeedQuestion(question: Question): void {
-    const answerJson = JSON.stringify({
-      answerIndex: question.answerIndex,
-      answers: question.answers
-    })
-    this.db
-      .prepare(
-        `INSERT INTO questions (
-           id, topic_id, type, difficulty, stem, stem_key, options_json, answer_json,
-           explanation, source, status, version, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'seed', 'verified', 1, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET
-           topic_id = excluded.topic_id,
-           type = excluded.type,
-           difficulty = excluded.difficulty,
-           stem = excluded.stem,
-           stem_key = excluded.stem_key,
-           options_json = excluded.options_json,
-           answer_json = excluded.answer_json,
-           explanation = excluded.explanation,
-           updated_at = excluded.updated_at
-         WHERE questions.source = 'seed'
-           AND questions.status = 'verified'
-           AND questions.version = 1`
-      )
-      .run(
-        question.id,
-        question.topicId,
-        question.type,
-        question.difficulty,
-        question.stem,
-        normalizeStemKey(question.stem),
-        question.options ? JSON.stringify(question.options) : null,
-        answerJson,
-        question.explanation,
-        question.createdAt,
-        question.updatedAt
-      )
-  }
-
-  upsertSeedQuestions(questions: Question[]): void {
-    this.db.exec('BEGIN IMMEDIATE')
-    try {
-      for (const question of questions) {
-        this.upsertSeedQuestion(question)
-      }
-      this.db.exec('COMMIT')
-    } catch (error) {
-      this.db.exec('ROLLBACK')
-      throw error
-    }
-  }
-
   hasStem(topicId: string, stem: string): boolean {
     const row = this.db
       .prepare('SELECT 1 AS found FROM questions WHERE topic_id = ? AND stem_key = ?')
@@ -593,11 +555,6 @@ export class GrammarDb {
     if (options.difficulty > 0) {
       conditions.push('difficulty = ?')
       params.push(options.difficulty)
-    }
-
-    if (options.source) {
-      conditions.push('source = ?')
-      params.push(options.source)
     }
 
     if (options.excludeIds && options.excludeIds.length > 0) {

@@ -1,16 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Question, Topic, TopicGroup } from '../shared/types'
+import type { Topic, TopicGroup } from '../shared/types'
 import { AppError } from '../shared/errors'
-import { grammarTreeSchema, seedFileSchema } from '../shared/validation'
+import { grammarTreeSchema } from '../shared/validation'
 import { getContentDir } from './paths'
 
 export interface ContentBundle {
   groups: TopicGroup[]
   topicsById: Map<string, Topic>
   docs: Map<string, string>
-  seeds: Question[]
-  demoTopicIds: string[]
 }
 
 let bundle: ContentBundle | null = null
@@ -65,46 +63,7 @@ export function loadContent(): ContentBundle {
     })
   }))
 
-  const seedsPath = join(contentDir, 'questions', 'seed.json')
-  const seeds: Question[] = []
-
-  if (existsSync(seedsPath)) {
-    const seedResult = seedFileSchema.safeParse(readJson(seedsPath))
-    if (!seedResult.success) {
-      throw new AppError('CONTENT_INVALID', `演示题库格式不正确：${seedResult.error.message}`)
-    }
-
-    const now = new Date().toISOString()
-    for (const seed of seedResult.data.questions) {
-      const topic = topicsById.get(seed.topicId)
-      if (!topic) {
-        throw new AppError('CONTENT_INVALID', `演示题 ${seed.id} 引用了不存在的主题`)
-      }
-      if (!topic.available) {
-        throw new AppError('CONTENT_INVALID', `演示题 ${seed.id} 的主题缺少规则卡`)
-      }
-
-      seeds.push({
-        id: seed.id,
-        topicId: seed.topicId,
-        type: seed.type,
-        difficulty: seed.difficulty as Question['difficulty'],
-        stem: seed.stem.trim(),
-        options: seed.type === 'mcq' ? seed.options : null,
-        answerIndex: seed.type === 'mcq' ? seed.answerIndex : null,
-        answers: seed.type === 'fill' ? seed.answers : null,
-        explanation: seed.explanation,
-        source: 'seed',
-        status: 'verified',
-        version: 1,
-        createdAt: now,
-        updatedAt: now
-      })
-    }
-  }
-
-  const demoTopicIds = Array.from(new Set(seeds.map((seed) => seed.topicId)))
-  bundle = { groups, topicsById, docs, seeds, demoTopicIds }
+  bundle = { groups, topicsById, docs }
   return bundle
 }
 

@@ -309,6 +309,7 @@ export default function App() {
             initialTopicIds={practicePreset}
             busy={busy}
             onStart={(input) => void startSession(input)}
+            onSettings={() => setPage('settings')}
           />
         )
       case 'session':
@@ -447,7 +448,7 @@ export default function App() {
         </nav>
 
         <div className="sidebar-footer">
-          <span>{bootstrap.settings.useMock ? '演示模式' : 'DeepSeek 出题'}</span>
+          <span>{bootstrap.hasApiKey ? 'DeepSeek 出题' : '未配置 API Key'}</span>
           <span>v{bootstrap.version}</span>
         </div>
       </aside>

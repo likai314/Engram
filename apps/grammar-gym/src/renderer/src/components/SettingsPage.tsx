@@ -17,7 +17,6 @@ export default function SettingsPage({
 }: Props) {
   const [baseUrl, setBaseUrl] = useState(bootstrap.settings.baseUrl)
   const [model, setModel] = useState(bootstrap.settings.model)
-  const [useMock, setUseMock] = useState(bootstrap.settings.useMock)
   const [editMode, setEditMode] = useState(bootstrap.settings.editMode)
   const [dailyGoal, setDailyGoal] = useState(bootstrap.settings.dailyGoal)
   const [apiKey, setApiKey] = useState('')
@@ -29,23 +28,16 @@ export default function SettingsPage({
   useEffect(() => {
     setBaseUrl(bootstrap.settings.baseUrl)
     setModel(bootstrap.settings.model)
-    setUseMock(bootstrap.settings.useMock)
     setEditMode(bootstrap.settings.editMode)
     setDailyGoal(bootstrap.settings.dailyGoal)
   }, [bootstrap.settings])
 
   const saveGeneral = async (): Promise<void> => {
-    if (!useMock && !bootstrap.hasApiKey) {
-      onToast('请先保存 API Key，或保持演示模式。', 'error')
-      return
-    }
-
     setSaving(true)
     try {
       const next = await window.grammarGym.saveSettings({
         baseUrl,
         model,
-        useMock,
         editMode,
         dailyGoal
       })
@@ -69,14 +61,13 @@ export default function SettingsPage({
       await window.grammarGym.saveSettings({
         baseUrl,
         model,
-        useMock,
         editMode,
         dailyGoal
       })
       const next = await window.grammarGym.saveApiKey(apiKey.trim())
       onChanged(next)
       setApiKey('')
-      onToast('API Key 已保存到本机，已切换到 DeepSeek 出题；重启后无需重填。')
+      onToast('API Key 已保存到本机，重启后无需重填。')
     } catch (saveError) {
       onToast(errorMessage(saveError), 'error')
     } finally {
@@ -85,13 +76,13 @@ export default function SettingsPage({
   }
 
   const clearKey = async (): Promise<void> => {
-    if (!window.confirm('清除本机保存的 API Key？清除后会切回演示模式。')) return
+    if (!window.confirm('清除本机保存的 API Key？清除后需要重新配置才能出题。')) return
 
     setSavingKey(true)
     try {
       const next = await window.grammarGym.saveApiKey(null)
       onChanged(next)
-      onToast('已清除 API Key，切回演示模式。')
+      onToast('已清除 API Key，配置后才能开始练习。')
     } catch (clearError) {
       onToast(errorMessage(clearError), 'error')
     } finally {
@@ -219,18 +210,7 @@ export default function SettingsPage({
           )}
         </label>
 
-        <div className="toggle-row">
-          <label className="toggle-line">
-            <input
-              type="checkbox"
-              checked={!useMock}
-              onChange={(event) => setUseMock(!event.target.checked)}
-            />
-            <span>
-              <strong>使用 DeepSeek 出题</strong>
-              <small>关闭时使用内置演示题；保存 Key 后会自动打开。</small>
-            </span>
-          </label>
+        <div className="action-row">
           <button
             className="secondary-button small"
             onClick={() => void testConnection()}
@@ -241,8 +221,9 @@ export default function SettingsPage({
         </div>
 
         <p className="muted small">
-          默认 DeepSeek 地址是 <code>https://api.deepseek.com</code>，默认模型是{' '}
-          <code>deepseek-flash</code>。如果使用其他 OpenAI 兼容服务，也可以改这两项。
+          练习题目全部由 DeepSeek 生成并通过独立校验，需要先保存 API Key。默认地址是{' '}
+          <code>https://api.deepseek.com</code>，默认模型是 <code>deepseek-flash</code>。
+          如果使用其他 OpenAI 兼容服务，也可以改这两项。
         </p>
       </section>
 

@@ -30,33 +30,6 @@ export const grammarTreeSchema = z.object({
 
 export type GrammarTree = z.infer<typeof grammarTreeSchema>
 
-const seedBaseSchema = z.object({
-  id: z.string().min(1),
-  topicId: z.string().min(1),
-  difficulty: difficultySchema,
-  stem: z.string().min(5).max(600),
-  explanation: z.string().min(3).max(600)
-})
-
-export const seedQuestionSchema = z.discriminatedUnion('type', [
-  seedBaseSchema.extend({
-    type: z.literal('mcq'),
-    options: z.array(z.string().min(1).max(200)).length(4),
-    answerIndex: z.number().int().min(0).max(3)
-  }),
-  seedBaseSchema.extend({
-    type: z.literal('fill'),
-    answers: z.array(z.string().min(1).max(120)).min(1).max(5)
-  })
-])
-
-export const seedFileSchema = z.object({
-  version: z.number().int().min(1),
-  questions: z.array(seedQuestionSchema).min(1)
-})
-
-export type SeedQuestion = z.infer<typeof seedQuestionSchema>
-
 const generatedBaseSchema = z.object({
   difficulty: z.coerce.number().int().min(1).max(3).default(2),
   stem: z.string().min(5).max(600),

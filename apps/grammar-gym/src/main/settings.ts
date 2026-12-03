@@ -88,7 +88,6 @@ export function getAppSettings(db: GrammarDb, profileId: string): AppSettings {
   return {
     baseUrl: db.getSetting('api.baseUrl') || DEFAULT_BASE_URL,
     model: db.getSetting('api.model') || DEFAULT_MODEL,
-    useMock: db.getSetting('useMock') !== 'false',
     editMode: db.getProfileSetting(profileId, 'editMode') === 'true',
     dailyGoal: clampDailyGoal(dailyGoal)
   }
@@ -107,10 +106,6 @@ export function saveAppSettings(
     const model = patch.model.trim()
     if (!model) throw new AppError('INVALID_MODEL', '模型名称不能为空')
     db.setSetting('api.model', model)
-  }
-
-  if (patch.useMock !== undefined) {
-    db.setSetting('useMock', patch.useMock ? 'true' : 'false')
   }
 
   if (patch.editMode !== undefined) {
@@ -153,12 +148,10 @@ export async function saveApiKey(db: GrammarDb, key: string | null): Promise<voi
   const trimmed = key?.trim() ?? ''
   if (!trimmed) {
     db.deleteSetting('api.key')
-    db.setSetting('useMock', 'true')
     return
   }
 
   db.setSetting('api.key', await encryptSecret(trimmed))
-  db.setSetting('useMock', 'false')
 }
 
 export async function getApiConfig(db: GrammarDb): Promise<ApiConfig> {

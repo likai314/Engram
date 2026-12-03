@@ -27,8 +27,7 @@ const generated = [
     options: ['who', 'which', 'where', 'when'],
     answerIndex: 1,
     explanation: '先行词是物，关系词作宾语，用 which。'
-  },
-  {
+  },  {
     type: 'mcq',
     difficulty: 2,
     stem: 'The girl ____ won the prize is my sister.',
@@ -65,9 +64,7 @@ const generated = [
 const content: ContentBundle = {
   groups: [{ id: 'clauses', name: '从句', topics: [topic] }],
   topicsById: new Map([[topic.id, topic]]),
-  docs: new Map([[topic.id, '# 定语从句\n\n关系代词 who/which/that；关系副词 when/where/why。']]),
-  seeds: [],
-  demoTopicIds: []
+  docs: new Map([[topic.id, '# 定语从句\n\n关系代词 who/which/that；关系副词 when/where/why。']])
 }
 
 let server: Server

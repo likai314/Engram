@@ -13,6 +13,7 @@ interface Props {
   initialTopicIds: string[] | null
   busy: boolean
   onStart: (input: StartSessionInput) => void
+  onSettings: () => void
 }
 
 const counts = [5, 10, 15]
@@ -23,7 +24,13 @@ const difficulties = [
   { value: 3, label: '挑战' }
 ] as const
 
-export default function PracticeSetup({ bootstrap, initialTopicIds, busy, onStart }: Props) {
+export default function PracticeSetup({
+  bootstrap,
+  initialTopicIds,
+  busy,
+  onStart,
+  onSettings
+}: Props) {
   const allTopics = useMemo(
     () => bootstrap.topics.flatMap((group) => group.topics),
     [bootstrap.topics]
@@ -44,7 +51,6 @@ export default function PracticeSetup({ bootstrap, initialTopicIds, busy, onStar
   const [types, setTypes] = useState<QuestionType[]>(['mcq', 'fill'])
 
   const selectedTopics = allTopics.filter((topic) => selected.includes(topic.id))
-  const availableCount = allTopics.filter((topic) => topic.available).length
 
   const toggleTopic = (topic: Topic): void => {
     if (!isSelectable(topic)) return
@@ -77,14 +83,15 @@ export default function PracticeSetup({ bootstrap, initialTopicIds, busy, onStar
         </div>
       </header>
 
-      {bootstrap.settings.useMock && (
+      {!bootstrap.hasApiKey && (
         <div className="banner compact">
           <div>
-            <strong>演示模式</strong>
-            <span>
-              所有 {availableCount} 个主题都有内置示例题；配置 DeepSeek 后可以为每个主题生成更多新题。
-            </span>
+            <strong>需要 DeepSeek API Key</strong>
+            <span>练习题目全部由 AI 生成并通过严格校验，请先在设置中配置 Key。</span>
           </div>
+          <button className="secondary-button small" onClick={onSettings}>
+            去设置
+          </button>
         </div>
       )}
 
@@ -233,7 +240,7 @@ export default function PracticeSetup({ bootstrap, initialTopicIds, busy, onStar
 
           <button
             className="primary-button wide"
-            disabled={busy || selected.length === 0 || types.length === 0}
+            disabled={busy || !bootstrap.hasApiKey || selected.length === 0 || types.length === 0}
             onClick={() =>
               onStart({
                 topicIds: selected,
@@ -243,7 +250,11 @@ export default function PracticeSetup({ bootstrap, initialTopicIds, busy, onStar
               })
             }
           >
-            {busy ? '准备题目中…' : `开始练习 · ${count} 题`}
+            {busy
+              ? '准备题目中…'
+              : !bootstrap.hasApiKey
+                ? '请先配置 API Key'
+                : `开始练习 · ${count} 题`}
           </button>
         </aside>
       </div>

@@ -20,7 +20,7 @@ function question(overrides: Partial<Question> = {}): Question {
     answerIndex: 1,
     answers: null,
     explanation: '先行词是物，关系词作宾语。',
-    source: 'seed',
+    source: 'ai',
     status: 'verified',
     version: 1,
     createdAt: '2026-01-01T00:00:00.000Z',

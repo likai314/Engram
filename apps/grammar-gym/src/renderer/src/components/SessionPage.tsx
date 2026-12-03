@@ -186,9 +186,7 @@ export default function SessionPage({
             <div className="question-tags">
               <span className="badge">{typeLabel(question.type)}</span>
               <span className="badge">{difficultyDots(question.difficulty)}</span>
-              <span className={cn('badge', question.source === 'ai' ? 'green' : '')}>
-                {question.source === 'ai' ? 'AI 生成 · 已校验' : '演示题'}
-              </span>
+              <span className="badge green">AI 生成 · 已校验</span>
             </div>
           </div>
 
@@ -294,9 +292,7 @@ export default function SessionPage({
         </article>
 
         <p className="session-footnote">
-          {question.source === 'ai'
-            ? '严格模式：本题答案已由独立解题校验确认。遇到仍有争议的题，点“这题有问题”。'
-            : '演示题来自内置题库。遇到有争议的题，点“这题有问题”。'}
+          严格模式：本题答案已由独立解题校验确认。遇到仍有争议的题，点“这题有问题”。
         </p>
       </div>
 

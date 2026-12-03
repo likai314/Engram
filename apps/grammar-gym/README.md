@@ -16,8 +16,8 @@
 - Windows 10/11
 - Node.js 24+
 - npm
-- DeepSeek API Key（可选；不配置时使用内置演示题）
-- 生成题目时需要网络
+- DeepSeek API Key（必填；练习题目全部由 AI 生成）
+- 练习时需要网络
 
 ## Run from source
 
@@ -43,15 +43,14 @@ npm start
 
 ## First run
 
-1. 首次启动默认是**演示模式**，13 个语法主题都有内置示例题，不需要 API Key。
-2. 打开**设置**，填写 DeepSeek API Key，点“保存 Key”。保存成功后会自动切换到 DeepSeek 出题。
+1. 打开**设置**，填写 DeepSeek API Key，点“保存 Key”。
    - 保存后输入框会清空，但 Key 已加密保存在本机；重启后留空即可，不需要重新填写。
    - 在 Key 输入框按 Enter 也可以保存。
-3. 默认配置：
+2. 默认配置：
    - Base URL: `https://api.deepseek.com`
    - Model: `deepseek-flash`
-4. 点“测试已保存的连接”确认网络和 Key 可用。
-5. 回到**开始练习**，选择主题、题量、难度和题型。
+3. 点“测试已保存的连接”确认网络和 Key 可用。
+4. 回到**开始练习**，选择主题、题量、难度和题型。没有 API Key 时不能开始练习。
 
 ## 关闭与托盘
 
@@ -84,7 +83,6 @@ npm start
 - 左侧出现“待修正”，列出被标记的题目和原因。
 - 可以修改题干、选项、正确答案、可接受答案和解析。
 - 修正后题目状态变为 `corrected`，版本号 +1，之后重新进入练习。
-- 被修正的演示题不会被下一次启动覆盖。
 
 ## 内容
 
@@ -94,23 +92,21 @@ npm start
 content/
 ├── grammar-tree.json       # 语法树、主题 ID、学段、难度
 ├── topics/*.md             # 每个主题的规则卡（同时用于出题提示词）
-├── questions/seed.json     # 演示题
 └── curriculum-outline.md   # 三年语法顺序参考，不参与运行时
 ```
 
-`grammar-tree.json` 是运行时主题源；`curriculum-outline.md` 只是阅读参考。当前 13 个主题都有规则卡和演示题，练习页全部可选。新增主题时：
+`grammar-tree.json` 是运行时主题源；`curriculum-outline.md` 只是阅读参考。当前 13 个主题都有规则卡，练习页全部可选。新增主题时：
 
 1. 在 `grammar-tree.json` 添加主题。
 2. 在 `content/topics/` 添加同名规则卡。
-3. 可选：在 `seed.json` 添加演示题。
-4. 主题是否可用由规则卡是否存在自动判断。
+3. 主题是否可用由规则卡是否存在自动判断。
 
 ## Data
 
 - 开发模式数据库：`data/grammar-gym.db`，gitignored。
 - 打包后使用 Electron `userData` 目录。
 - 可用 `GRAMMAR_GYM_DATA_DIR` 覆盖数据目录。
-- 账户、练习记录、错题、标记和账户设置都按 `profile_id` 隔离；题库内容共享。
+- 账户、练习记录、错题、标记和账户设置都按 `profile_id` 隔离；AI 题库内容共享。
 - 设置 → 数据可以导出 JSON 备份，不包含 API Key。
 - API Key 用 Electron `safeStorage` 加密后保存在本机；不会发送给渲染进程，也不会进入导出文件。
 - 当前版本暂不支持导入。
@@ -133,7 +129,7 @@ src/main/      app lifecycle, SQLite, content loading, LLM, generation, IPC
 src/preload/   typed `window.grammarGym` bridge
 src/renderer/  React UI
 src/shared/    types, validation, grading, API contract
-content/       app-local grammar tree, rule cards, demo questions
+content/       app-local grammar tree and rule cards
 ```
 
 Session flow:
@@ -146,7 +142,6 @@ select topics -> check cache -> generate missing -> structural check
 ## Known limitations
 
 - 只实现单选和词形填空；整篇语法填空、翻译、写作尚未实现。
-- 演示模式每个主题只有 3—6 道示例题；题量不够时会少于请求数，配置 API Key 可以生成更多。
 - 严格模式依赖模型自检，不能保证 100% 正确；请使用“这题有问题”兜底。
 - 没有安装包、代码签名或自动更新。
 - 没有云同步或数据导入；账户数据只在本机。

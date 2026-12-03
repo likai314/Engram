@@ -1,7 +1,7 @@
 export type Grade = '高一' | '高二' | '高三'
 export type QuestionType = 'mcq' | 'fill'
 export type QuestionStatus = 'verified' | 'flagged' | 'corrected'
-export type QuestionSource = 'ai' | 'seed'
+export type QuestionSource = 'ai'
 export type Difficulty = 1 | 2 | 3
 export type DifficultyFilter = 0 | 1 | 2 | 3
 
@@ -49,7 +49,6 @@ export interface Question {
 export interface AppSettings {
   baseUrl: string
   model: string
-  useMock: boolean
   editMode: boolean
   dailyGoal: number
 }
@@ -90,7 +89,6 @@ export interface Bootstrap {
   stats: OverallStats
   topicStats: TopicStat[]
   recentSessions: SessionSummary[]
-  demoTopicIds: string[]
   version: string
   dataDir: string
 }

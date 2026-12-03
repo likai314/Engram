@@ -59,7 +59,6 @@ async function buildBootstrap(): Promise<Bootstrap> {
     stats: db.getStats(activeProfile.id, todayStartIso()),
     topicStats: db.getTopicStats(activeProfile.id),
     recentSessions: db.listSessions(activeProfile.id, 5),
-    demoTopicIds: content.demoTopicIds,
     version: app.getVersion(),
     dataDir: getDataDir()
   }
@@ -92,7 +91,6 @@ async function startSession(event: IpcMainInvokeEvent, rawInput: unknown): Promi
   const db = getDb()
   const content = getContent()
   const activeProfile = db.getActiveProfile()
-  const settings = getAppSettings(db, activeProfile.id)
 
   const requestedTopicIds = Array.isArray(input.topicIds)
     ? input.topicIds.filter(
@@ -132,65 +130,6 @@ async function startSession(event: IpcMainInvokeEvent, rawInput: unknown): Promi
 
   if (requestedTopicIds.length === 0) {
     throw new AppError('NO_TOPICS', '请至少选择一个可用主题')
-  }
-
-  if (settings.useMock) {
-    event.sender.send('session:progress', {
-      phase: 'checking',
-      message: '正在读取演示题…',
-      current: 0,
-      total: count
-    } satisfies GenerateProgress)
-
-    let questions = db.pickQuestions({
-      topicIds: requestedTopicIds,
-      types,
-      difficulty,
-      limit: count,
-      source: 'seed',
-      profileId: activeProfile.id
-    })
-
-    // Demo questions are a small fixed set. If the requested difficulty has no
-    // demo items for these topics, fall back to any difficulty instead of
-    // failing the whole session.
-    if (questions.length === 0 && difficulty > 0) {
-      questions = db.pickQuestions({
-        topicIds: requestedTopicIds,
-        types,
-        difficulty: 0,
-        limit: count,
-        source: 'seed',
-        profileId: activeProfile.id
-      })
-    }
-
-    if (questions.length === 0) {
-      throw new AppError(
-        'NO_DEMO_QUESTIONS',
-        '演示模式下这些主题还没有示例题。请配置 DeepSeek API Key，或换一个主题。'
-      )
-    }
-
-    event.sender.send('session:progress', {
-      phase: 'done',
-      message: '演示题准备完成',
-      current: questions.length,
-      total: count
-    } satisfies GenerateProgress)
-
-    const session = db.createSession(
-      {
-        topicIds: uniqueTopicIds(questions),
-        count: questions.length,
-        difficulty,
-        types
-      },
-      questions,
-      activeProfile.id
-    )
-    db.markQuestionsUsed(questions.map((question) => question.id))
-    return session
   }
 
   const apiConfig = await getApiConfig(db)

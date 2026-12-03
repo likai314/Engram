@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { GeneratedQuestion } from './validation'
@@ -6,7 +6,6 @@ import {
   generatedBatchSchema,
   grammarTreeSchema,
   questionUpdateSchema,
-  seedFileSchema,
   validateGeneratedQuestion
 } from './validation'
 
@@ -18,54 +17,6 @@ describe('content files', () => {
       JSON.parse(readFileSync(join(contentDir, 'grammar-tree.json'), 'utf8'))
     )
     expect(parsed.success).toBe(true)
-  })
-
-  it('parses the seed bank', () => {
-    const parsed = seedFileSchema.safeParse(
-      JSON.parse(readFileSync(join(contentDir, 'questions', 'seed.json'), 'utf8'))
-    )
-    expect(parsed.success).toBe(true)
-  })
-
-  it('links every seed question to an existing topic and rule card', () => {
-    const tree = grammarTreeSchema.parse(
-      JSON.parse(readFileSync(join(contentDir, 'grammar-tree.json'), 'utf8'))
-    )
-    const seeds = seedFileSchema.parse(
-      JSON.parse(readFileSync(join(contentDir, 'questions', 'seed.json'), 'utf8'))
-    )
-    const topics = new Map(
-      tree.groups.flatMap((group) => group.topics.map((topic) => [topic.id, topic] as const))
-    )
-
-    for (const seed of seeds.questions) {
-      const topic = topics.get(seed.topicId)
-      expect(topic, `missing topic ${seed.topicId}`).toBeTruthy()
-      expect(existsSync(join(contentDir, topic?.doc ?? '')), `missing doc ${topic?.doc}`).toBe(true)
-    }
-  })
-
-  it('gives every topic both question types in the demo bank', () => {
-    const tree = grammarTreeSchema.parse(
-      JSON.parse(readFileSync(join(contentDir, 'grammar-tree.json'), 'utf8'))
-    )
-    const seeds = seedFileSchema.parse(
-      JSON.parse(readFileSync(join(contentDir, 'questions', 'seed.json'), 'utf8'))
-    )
-    const topics = tree.groups.flatMap((group) => group.topics)
-
-    for (const topic of topics) {
-      const items = seeds.questions.filter((question) => question.topicId === topic.id)
-      expect(items.length, `missing demo questions for ${topic.id}`).toBeGreaterThan(0)
-      expect(
-        items.some((question) => question.type === 'mcq'),
-        `missing mcq for ${topic.id}`
-      ).toBe(true)
-      expect(
-        items.some((question) => question.type === 'fill'),
-        `missing fill for ${topic.id}`
-      ).toBe(true)
-    }
   })
 })
 

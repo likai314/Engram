@@ -294,6 +294,7 @@ export async function ensureQuestionsForSession(
       total: topicIds.length
     })
 
+    // Reuse only questions that were generated and independently verified.
     const cached = ctx.db.pickQuestions({
       topicIds: [topic.id],
       types,

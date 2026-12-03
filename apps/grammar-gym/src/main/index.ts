@@ -1,7 +1,7 @@
 import { app, dialog, Menu } from 'electron'
-import { getContent, loadContent } from './content'
+import { loadContent } from './content'
 import { registerIpc } from './ipc'
-import { closeStorage, getDb, initStorage } from './storage'
+import { closeStorage, initStorage } from './storage'
 import { destroyTray, setupTray } from './tray'
 import {
   createMainWindow,
@@ -38,7 +38,6 @@ if (!gotLock) {
       try {
         initStorage()
         loadContent()
-        getDb().upsertSeedQuestions(getContent().seeds)
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         dialog.showErrorBox('Grammar Gym 启动失败', `无法加载本地数据或内容：\n${message}`)

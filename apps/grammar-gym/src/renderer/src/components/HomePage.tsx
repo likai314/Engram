@@ -37,11 +37,11 @@ export default function HomePage({ bootstrap, onPractice, onWrong, onHistory, on
         </button>
       </header>
 
-      {settings.useMock && (
+      {!bootstrap.hasApiKey && (
         <div className="banner">
           <div>
-            <strong>当前是演示模式</strong>
-            <span>所有主题都有内置示例题。配置 DeepSeek API Key 后，可以为每个主题生成更多新题。</span>
+            <strong>还没有配置 DeepSeek API Key</strong>
+            <span>练习题目全部由 DeepSeek 生成并通过独立校验，配置 Key 后才能开始。</span>
           </div>
           <button className="secondary-button small" onClick={onSettings}>
             去设置
