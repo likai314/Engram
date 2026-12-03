@@ -2,7 +2,14 @@ import { app, dialog, Menu } from 'electron'
 import { getContent, loadContent } from './content'
 import { registerIpc } from './ipc'
 import { closeStorage, getDb, initStorage } from './storage'
-import { createMainWindow, getMainWindow, showMainWindow } from './windows'
+import { destroyTray, setupTray } from './tray'
+import {
+  createMainWindow,
+  getMainWindow,
+  setCloseToTray,
+  setQuitting,
+  showMainWindow
+} from './windows'
 
 app.setName('Grammar Gym')
 app.setAppUserModelId('com.engram.grammargym')
@@ -41,6 +48,7 @@ if (!gotLock) {
 
       registerIpc()
       createMainWindow()
+      setCloseToTray(setupTray())
 
       if (!getMainWindow()) {
         dialog.showErrorBox('Grammar Gym 启动失败', '主窗口创建失败')
@@ -62,6 +70,8 @@ if (!gotLock) {
   })
 
   app.on('before-quit', () => {
+    setQuitting(true)
     closeStorage()
+    destroyTray()
   })
 }

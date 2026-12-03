@@ -2,6 +2,16 @@ import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'node:path'
 
 let mainWindow: BrowserWindow | null = null
+let quitting = false
+let closeToTray = false
+
+export function setQuitting(value: boolean): void {
+  quitting = value
+}
+
+export function setCloseToTray(value: boolean): void {
+  closeToTray = value
+}
 
 export function createMainWindow(): BrowserWindow {
   if (mainWindow && !mainWindow.isDestroyed()) return mainWindow
@@ -43,6 +53,12 @@ export function createMainWindow(): BrowserWindow {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show()
+  })
+
+  mainWindow.on('close', (event) => {
+    if (quitting || !closeToTray) return
+    event.preventDefault()
+    mainWindow?.hide()
   })
 
   mainWindow.on('closed', () => {
