@@ -4,12 +4,21 @@ export const MAX_INPUT_CHARS = 4000
 
 export function detectLanguage(text: string): Language {
   const cjk = (text.match(/[\u3400-\u9fff\uf900-\ufaff]/g) ?? []).length
-  const latin = (text.match(/[a-z]/gi) ?? []).length
+  const latinWords = (text.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) ?? []).length
 
-  if (cjk > 0 && latin > 0) return 'mixed'
-  if (cjk > 0) return 'zh'
-  if (latin > 0) return 'en'
-  return 'unknown'
+  if (cjk === 0 && latinWords === 0) return 'unknown'
+  if (cjk === 0) return 'en'
+  if (latinWords === 0) return 'zh'
+
+  const total = cjk + latinWords
+  if (total < 4) return 'mixed'
+
+  // Chinese characters and English words are different units, but this
+  // ratio still reflects which language carries most of the sentence.
+  const cjkShare = cjk / total
+  if (cjkShare >= 0.6) return 'zh'
+  if (cjkShare <= 0.4) return 'en'
+  return 'mixed'
 }
 
 export function classifyInput(text: string): InputKind {

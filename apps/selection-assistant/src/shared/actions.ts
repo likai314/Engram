@@ -53,6 +53,15 @@ export const ACTIONS: ActionMeta[] = [
     shortcut: 'Control+Alt+5',
     order: 5,
     outputMode: 'explain'
+  },
+  {
+    id: 'polite',
+    label: '客气用语',
+    description: '更礼貌的表达',
+    appliesTo: ['en', 'mixed'],
+    shortcut: 'Control+Alt+6',
+    order: 6,
+    outputMode: 'correction'
   }
 ]
 

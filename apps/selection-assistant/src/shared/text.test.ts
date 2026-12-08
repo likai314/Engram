@@ -16,8 +16,15 @@ describe('detectLanguage', () => {
     expect(detectLanguage('你好，世界')).toBe('zh')
   })
 
-  it('detects mixed text', () => {
+  it('detects balanced mixed text', () => {
     expect(detectLanguage('Hello 你好')).toBe('mixed')
+  })
+
+  it('uses the dominant language in mixed text', () => {
+    expect(
+      detectLanguage('需要重启 npm run dev 让主进程加载新 action。确认后我再提交。')
+    ).toBe('zh')
+    expect(detectLanguage('Please open the 设置 page and click Save.')).toBe('en')
   })
 
   it('returns unknown for symbols and numbers', () => {
@@ -84,8 +91,15 @@ describe('defaultActionForText', () => {
     expect(defaultActionForText('你好，世界。')).toBe('translate-en')
   })
 
-  it('translates mixed input to Chinese', () => {
+  it('translates balanced mixed input to Chinese', () => {
     expect(defaultActionForText('Hello 你好')).toBe('translate-zh')
+  })
+
+  it('chooses the action from the dominant language in mixed text', () => {
+    expect(
+      defaultActionForText('需要重启 npm run dev 让主进程加载新 action。确认后我再提交。')
+    ).toBe('translate-en')
+    expect(defaultActionForText('Please open the 设置 page and click Save.')).toBe('grammar')
   })
 
   it('does not auto-run for unknown input', () => {

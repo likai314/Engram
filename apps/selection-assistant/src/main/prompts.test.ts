@@ -30,6 +30,12 @@ describe('buildMessages', () => {
     expect(messages[0].content).toContain('## 说明')
   })
 
+  it('builds polite wording prompts', () => {
+    const messages = buildMessages('polite', 'Give me the file.', 'en', 'sentence')
+    expect(messages[0].content).toContain('## 客气版')
+    expect(messages[0].content).toContain('## 说明')
+  })
+
   it('builds explanation prompts', () => {
     const messages = buildMessages('explain', 'take off', 'en', 'word')
     expect(messages[0].content).toContain('## 要点')

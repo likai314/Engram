@@ -2,7 +2,7 @@
 
 Windows 划词翻译和写作助手。在任意应用里选中文字，按全局热键呼出浮窗，按需翻译、语法订正、表达润色或解释用法；结果按本地 Profile 隔离保存。
 
-**Status:** MVP core. Global hotkeys, the popup, five actions, history (new entries for grammar/polish only), and export/import are implemented. Real-application selection capture still needs manual verification. The automatic selection icon is not wired yet.
+**Status:** MVP core. Global hotkeys, the popup, six actions, history (new entries for grammar/polish only), and export/import are implemented. Real-application selection capture still needs manual verification. The automatic selection icon is not wired yet.
 
 ## Stack
 
@@ -54,6 +54,7 @@ npm start
 | `Ctrl+Alt+3` | Grammar correction |
 | `Ctrl+Alt+4` | Expression polish |
 | `Ctrl+Alt+5` | Explain usage |
+| `Ctrl+Alt+6` | Polite wording |
 
 Hotkeys are global. The menu shortcut is configurable in Settings; the action shortcuts are fixed for now.
 
@@ -66,8 +67,8 @@ Hotkeys are global. The menu shortcut is configurable in Settings; the action sh
 - Drag any window edge or corner to resize it. Manual resizing pauses automatic height fitting for that popup session; content that grows still expands the window, and content taller than the window scrolls instead of being clipped. Close and reopen to return to auto-height.
 - Close it with the `×` button (or `Esc`); the next summon returns to the default corner.
 - Clicking outside does not close it.
-- Grammar and polish results show the clean final text first; deletion/addition marks are shown by default under “查看差异” and can be collapsed.
-- Default action: English words and short phrases translate to Chinese; English sentences and paragraphs use grammar correction; Chinese translates to English; mixed input translates to Chinese.
+- Grammar, polish, and polite-wording results show the clean final text first; deletion/addition marks are shown by default under “查看差异” and can be collapsed.
+- Default action: English words and short phrases translate to Chinese; English sentences and paragraphs use grammar correction; Chinese translates to English; balanced mixed input translates to Chinese; otherwise the dominant language decides which action set is shown.
 
 ## Mock LLM
 
@@ -136,12 +137,12 @@ Capture flow:
 
 ## Privacy
 
-Selected text is sent only to the OpenAI-compatible endpoint configured in Settings. New grammar correction and polish entries stay in the local SQLite database; new translations and usage explanations are not recorded. Older translation and explanation entries remain visible and exportable. There is no telemetry.
+Selected text is sent only to the OpenAI-compatible endpoint configured in Settings. New grammar correction and polish entries stay in the local SQLite database; new translations, usage explanations, and polite wording are not recorded. Older translation and explanation entries remain visible and exportable. There is no telemetry.
 
 ## Verification
 
 - `npm run typecheck` passes.
-- `npm test`: 45 tests pass.
+- `npm test`: 50 tests pass.
 - `npm run build` passes.
 - Headless smoke test: profile creation, API configuration, mock streaming, and history persistence.
 - Manual capture verification is still needed in Chrome/Edge, Teams, WeChat, Outlook, and VS Code chat.
@@ -163,4 +164,5 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 - [ ] Try a word and a paragraph; confirm the word response shows the English definition before the Chinese one.
 - [ ] For grammar and polish, check the clean “最终结果” first; the marked changes are expanded by default and can be collapsed.
 - [ ] For grammar and polish, check both “copy result only” and “copy result + explanation”.
+- [ ] On English text, run “客气用语”; confirm the polite version and its notes are shown.
 - [ ] Check Settings → History; new entries are recorded for grammar correction and polish only, while older translation/explanation entries still appear.

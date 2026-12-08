@@ -61,11 +61,15 @@ export default function PopupApp(): React.JSX.Element {
   const activeMeta = activeAction ? getAction(activeAction) : null
   const isCorrection =
     Boolean(runResult) &&
-    (activeAction === 'grammar' || activeAction === 'polish') &&
+    (activeAction === 'grammar' ||
+      activeAction === 'polish' ||
+      activeAction === 'polite') &&
     Boolean(result)
 
   function correctionTargetTitles(): string[] {
-    return activeAction === 'grammar' ? ['改后', '修正后'] : ['润色后', '润色']
+    if (activeAction === 'grammar') return ['改后', '修正后']
+    if (activeAction === 'polite') return ['客气版', '客气用语']
+    return ['润色后', '润色']
   }
 
   function correctionCopy(): { corrected: string; withNotes: string } | null {
@@ -386,7 +390,9 @@ export default function PopupApp(): React.JSX.Element {
                         ? '已复制'
                         : activeAction === 'grammar'
                           ? '复制修正结果'
-                          : '复制润色结果'}
+                          : activeAction === 'polite'
+                            ? '复制客气版'
+                            : '复制润色结果'}
                     </button>
                     <button className="btn btn-ghost btn-xs" onClick={() => void copyAll()}>
                       {copiedMode === 'all' ? '已复制' : '复制结果+说明'}

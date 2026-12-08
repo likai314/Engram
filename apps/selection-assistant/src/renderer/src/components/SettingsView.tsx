@@ -296,7 +296,7 @@ function ShortcutCard({
       </div>
       <p className="hint">
         默认 {DEFAULT_MENU_SHORTCUT}；需要 Ctrl/Alt/Shift 组合或 F1–F24。动作键仍为
-        Ctrl+Alt+1–5。
+        Ctrl+Alt+1–6。
       </p>
     </SettingsCard>
   )

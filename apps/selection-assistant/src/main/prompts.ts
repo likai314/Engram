@@ -64,6 +64,17 @@ Output exactly these sections:
 <3-6 concise Chinese bullet points explaining the main changes. Start each with "- ".>`
 }
 
+function polite(): string {
+  return `Rewrite the selected English text so it sounds more polite, tactful, and considerate. Preserve the original meaning, intent, and level of formality. Make the smallest changes necessary; do not make it overly formal or submissive.
+
+Output exactly these sections:
+## 客气版
+<the full rewritten text only; no bullets, notes, or commentary>
+
+## 说明
+<3-6 concise Chinese bullet points explaining the tone changes. Start each with "- ". If nothing needs changing, write "无需修改。">`
+}
+
 function explain(language: Language, kind: InputKind): string {
   const target = language === 'zh' ? 'Chinese' : 'English'
   const unit = kind === 'word' ? 'word or phrase' : 'text'
@@ -98,6 +109,9 @@ export function buildMessages(
       break
     case 'polish':
       instruction = polish()
+      break
+    case 'polite':
+      instruction = polite()
       break
     case 'explain':
       instruction = explain(language, kind)
