@@ -44,6 +44,7 @@ export interface AddHistoryInput {
 export interface ListHistoryOptions {
   query?: string
   actionId?: string
+  actionIds?: string[]
   limit?: number
   offset?: number
 }
@@ -304,6 +305,13 @@ export class EngramDb {
     if (options.actionId) {
       conditions.push('action_id = ?')
       params.push(options.actionId)
+    }
+
+    if (options.actionIds && options.actionIds.length > 0) {
+      conditions.push(
+        `action_id IN (${options.actionIds.map(() => '?').join(', ')})`
+      )
+      params.push(...options.actionIds)
     }
 
     params.push(clampLimit(options.limit), clampOffset(options.offset))

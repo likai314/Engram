@@ -38,6 +38,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   PROFILE_NOT_FOUND: 'Profile 不存在。',
   IMPORT_INVALID: '导入文件格式不对。',
   IMPORT_TOO_LARGE: '导入文件超过 50 MB。',
+  NO_HISTORY: '还没有语法订正或表达润色记录，先积累几条再总结。',
+  SUMMARY_FORMAT: '模型返回的总结格式不正确，请重新生成。',
   SHORTCUT_IN_USE: '这个快捷键被系统或其他应用占用了，换一个再试。',
   BAD_REQUEST: '请求参数不对。'
 }

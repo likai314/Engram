@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ACTIONS, getAction } from '../../../shared/actions'
 import { previewText } from '../../../shared/text'
-import type { HistoryEntry } from '../../../shared/types'
+import type { HistoryEntry, SummaryResult } from '../../../shared/types'
 import { copyText, errorText, formatTime, unwrap } from '../lib'
 import { Markdown } from './Markdown'
 
@@ -23,6 +23,24 @@ function plainPreview(markdown: string): string {
   )
 }
 
+function summaryToText(summary: SummaryResult): string {
+  const lines = ['总体判断', summary.overall, '']
+
+  summary.issues.forEach((issue, index) => {
+    lines.push(
+      `${index + 1}. ${issue.title}`,
+      `表现：${issue.problem}`,
+      '例子：',
+      ...issue.examples.map((example) => `- ${example}`),
+      `改法：${issue.fix}`,
+      ''
+    )
+  })
+
+  lines.push('练习重点', ...summary.practice.map((item) => `- ${item}`))
+  return lines.join('\n')
+}
+
 export function HistoryView({
   profileId,
   refreshKey,
@@ -37,6 +55,29 @@ export function HistoryView({
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [summaryOpen, setSummaryOpen] = useState(false)
+  const [summaryLoading, setSummaryLoading] = useState(false)
+  const [summary, setSummary] = useState<SummaryResult | null>(null)
+  const [summaryError, setSummaryError] = useState<string | null>(null)
+  const summaryRequest = useRef(0)
+
+  useEffect(() => {
+    summaryRequest.current += 1
+    setSummaryOpen(false)
+    setSummaryLoading(false)
+    setSummary(null)
+    setSummaryError(null)
+  }, [profileId, refreshKey])
+
+  useEffect(() => {
+    if (!summaryOpen) return
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setSummaryOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [summaryOpen])
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query.trim()), 250)
@@ -124,6 +165,32 @@ export function HistoryView({
     }
   }
 
+  async function generateSummary(): Promise<void> {
+    const request = ++summaryRequest.current
+    setSummaryOpen(true)
+    setSummaryLoading(true)
+    setSummaryError(null)
+    setSummary(null)
+
+    try {
+      const data = unwrap(await window.engram.summary.generate(profileId))
+      if (request !== summaryRequest.current) return
+      setSummary(data)
+    } catch (err) {
+      if (request === summaryRequest.current) setSummaryError(errorText(err))
+    } finally {
+      if (request === summaryRequest.current) setSummaryLoading(false)
+    }
+  }
+
+  function showSummary(): void {
+    if (summaryLoading || summary || summaryError) {
+      setSummaryOpen(true)
+      return
+    }
+    void generateSummary()
+  }
+
   return (
     <div className="page">
       <header className="page-header">
@@ -132,6 +199,9 @@ export function HistoryView({
           <p className="muted">每个 Profile 的历史独立保存；新记录只包含语法订正和表达润色。</p>
         </div>
         <div className="history-filters">
+          <button className="btn btn-ghost btn-sm" onClick={showSummary}>
+            {summaryLoading ? '总结中…' : '学习总结'}
+          </button>
           <input
             className="input"
             value={query}
@@ -245,6 +315,115 @@ export function HistoryView({
           )}
         </div>
       </div>
+
+      {summaryOpen && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSummaryOpen(false)
+          }}
+        >
+          <div
+            className="modal summary-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="summary-title"
+          >
+            <div className="summary-head">
+              <div>
+                <h2 id="summary-title">学习总结</h2>
+                <p className="muted small">
+                  {summaryLoading
+                    ? '正在分析最近的语法订正和表达润色记录…'
+                    : summary
+                      ? `基于最近 ${summary.entryCount} 条记录 · ${summary.model} · ${formatTime(summary.generatedAt)}`
+                      : '从最近的记录中整理常见问题和练习重点。'}
+                </p>
+              </div>
+              <button
+                className="icon-button"
+                title="关闭"
+                onClick={() => setSummaryOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            {summaryError && <div className="banner banner-error">{summaryError}</div>}
+
+            <div className="summary-content">
+              {summaryLoading ? (
+                <div className="summary-loading">正在生成…</div>
+              ) : summary ? (
+                <div className="summary-report">
+                  <section className="summary-overall">
+                    <div className="summary-label">总体判断</div>
+                    <p>{summary.overall}</p>
+                  </section>
+
+                  {summary.issues.map((issue, index) => (
+                    <section className="summary-issue" key={`${issue.title}-${index}`}>
+                      <h3>
+                        <span className="summary-index">{index + 1}</span>
+                        {issue.title}
+                      </h3>
+                      <div className="summary-row">
+                        <span className="summary-label">表现</span>
+                        <p>{issue.problem}</p>
+                      </div>
+                      <div className="summary-row">
+                        <span className="summary-label">例子</span>
+                        <ul className="summary-examples">
+                          {issue.examples.map((example, exampleIndex) => (
+                            <li key={`${example}-${exampleIndex}`}>
+                              <code>{example}</code>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="summary-row">
+                        <span className="summary-label">改法</span>
+                        <p>{issue.fix}</p>
+                      </div>
+                    </section>
+                  ))}
+
+                  <section className="summary-practice">
+                    <div className="summary-label">练习重点</div>
+                    <ul>
+                      {summary.practice.map((item, index) => (
+                        <li key={`${item}-${index}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </section>
+                </div>
+              ) : summaryError ? null : (
+                <div className="summary-loading">准备生成…</div>
+              )}
+            </div>
+
+            <div className="form-actions summary-actions">
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => void copy(summary ? summaryToText(summary) : '')}
+                disabled={!summary}
+              >
+                复制总结
+              </button>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => void generateSummary()}
+                disabled={summaryLoading}
+              >
+                重新生成
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={() => setSummaryOpen(false)}>
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -12,7 +12,8 @@ import type {
   PopupOpenPayload,
   ProfileSettingsPatch,
   RunRequest,
-  RunResult
+  RunResult,
+  SummaryResult
 } from './types'
 
 export interface EngramApi {
@@ -35,6 +36,9 @@ export interface EngramApi {
   history: {
     list(query: HistoryQuery): Promise<IpcResult<HistoryEntry[]>>
     remove(id: string, profileId: string): Promise<IpcResult<void>>
+  }
+  summary: {
+    generate(profileId: string): Promise<IpcResult<SummaryResult>>
   }
   llm: {
     run(request: RunRequest): Promise<IpcResult<RunResult>>

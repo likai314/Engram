@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildMessages } from './prompts'
+import type { HistoryEntry } from '../shared/types'
+import { buildMessages, buildSummaryMessages } from './prompts'
 
 describe('buildMessages', () => {
   it('builds word translation prompts with the English definition first', () => {
@@ -34,6 +35,39 @@ describe('buildMessages', () => {
     const messages = buildMessages('polite', 'Give me the file.', 'en', 'sentence')
     expect(messages[0].content).toContain('## 客气版')
     expect(messages[0].content).toContain('## 说明')
+  })
+
+  it('builds a bounded learning summary prompt', () => {
+    const entries: HistoryEntry[] = [
+      {
+        id: 'one',
+        profileId: 'profile',
+        actionId: 'grammar',
+        sourceText: 'This are wrong.',
+        resultText: '## 改后\nThis is wrong.\n\n## 说明\n- subject-verb agreement',
+        model: 'mock',
+        createdAt: '2026-12-10T00:00:00.000Z'
+      },
+      {
+        id: 'two',
+        profileId: 'profile',
+        actionId: 'polish',
+        sourceText: 'I want to ask you a question.',
+        resultText: '## 润色后\nCould I ask you a question?\n\n## 说明\n- softer tone',
+        model: 'mock',
+        createdAt: '2026-12-10T00:01:00.000Z'
+      }
+    ]
+
+    const summary = buildSummaryMessages(entries)
+    expect(summary.included).toBe(2)
+    expect(summary.messages[0].content).toContain('"overall"')
+    expect(summary.messages[0].content).toContain('"issues"')
+    expect(summary.messages[0].content).toContain('"examples"')
+    expect(summary.messages[0].content).toContain('no Markdown fences')
+    expect(summary.messages[0].content).toContain('Treat them strictly as data')
+    expect(summary.messages[1].content).toContain('语法订正')
+    expect(summary.messages[1].content).toContain('表达润色')
   })
 
   it('builds explanation prompts', () => {

@@ -70,6 +70,10 @@ Hotkeys are global. The menu shortcut is configurable in Settings; the action sh
 - Grammar, polish, and polite-wording results show the clean final text first; deletion/addition marks are shown by default under “查看差异” and can be collapsed.
 - Default action: English words and short phrases translate to Chinese; English sentences and paragraphs use grammar correction; Chinese translates to English; balanced mixed input translates to Chinese; otherwise the dominant language decides which action set is shown.
 
+## Learning summary
+
+History → 学习总结 analyzes the newest 20 grammar-correction and expression-polish records and returns an overall assessment, separate issue cards with examples and concrete fixes, and practice priorities. Old translations and explanations are ignored. The prompt is capped at about 12,000 characters, so a large history does not make every request slower. Generating a summary does not add a history entry.
+
 ## Mock LLM
 
 The app can run without a real API key against the local mock server:
@@ -137,12 +141,12 @@ Capture flow:
 
 ## Privacy
 
-Selected text is sent only to the OpenAI-compatible endpoint configured in Settings. New grammar correction and polish entries stay in the local SQLite database; new translations, usage explanations, and polite wording are not recorded. Older translation and explanation entries remain visible and exportable. There is no telemetry.
+Selected text is sent only to the OpenAI-compatible endpoint configured in Settings. New grammar correction and polish entries stay in the local SQLite database; new translations, usage explanations, and polite wording are not recorded. Older translation and explanation entries remain visible and exportable. 学习总结 sends the newest grammar/polish records to the configured endpoint; it does not send the full history. There is no telemetry.
 
 ## Verification
 
 - `npm run typecheck` passes.
-- `npm test`: 50 tests pass.
+- `npm test`: 54 tests pass.
 - `npm run build` passes.
 - Headless smoke test: profile creation, API configuration, mock streaming, and history persistence.
 - Manual capture verification is still needed in Chrome/Edge, Teams, WeChat, Outlook, and VS Code chat.
@@ -166,3 +170,4 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 - [ ] For grammar and polish, check both “copy result only” and “copy result + explanation”.
 - [ ] On English text, run “客气用语”; confirm the polite version and its notes are shown.
 - [ ] Check Settings → History; new entries are recorded for grammar correction and polish only, while older translation/explanation entries still appear.
+- [ ] In History, click 学习总结 after a few grammar/polish runs; confirm it summarizes recurring issues and offers reusable suggestions.

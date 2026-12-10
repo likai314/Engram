@@ -14,7 +14,8 @@ import type {
   PopupOpenPayload,
   ProfileSettingsPatch,
   RunRequest,
-  RunResult
+  RunResult,
+  SummaryResult
 } from '../shared/types'
 
 function invoke<T>(channel: string, ...args: unknown[]): Promise<IpcResult<T>> {
@@ -55,6 +56,9 @@ const api: EngramApi = {
     list: (query: HistoryQuery) => invoke<HistoryEntry[]>('history:list', query),
     remove: (id: string, profileId: string) =>
       invoke<void>('history:remove', id, profileId)
+  },
+  summary: {
+    generate: (profileId: string) => invoke<SummaryResult>('summary:generate', profileId)
   },
   llm: {
     run: (request: RunRequest) => invoke<RunResult>('llm:run', request),

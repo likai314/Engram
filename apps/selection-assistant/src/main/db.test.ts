@@ -87,6 +87,22 @@ describe('history', () => {
     expect(db.exportData('all', profile.id, '0.1.0').profiles[0].history).toHaveLength(1)
   })
 
+  it('filters history by action ids for summaries', () => {
+    const profile = db.createProfile('A')
+    for (const actionId of ['grammar', 'polish', 'translate-zh']) {
+      db.addHistory({
+        profileId: profile.id,
+        actionId,
+        sourceText: `${actionId} source`,
+        resultText: `${actionId} result`,
+        model: 'mock'
+      })
+    }
+
+    expect(db.listHistory(profile.id, { actionIds: ['grammar'] })).toHaveLength(1)
+    expect(db.listHistory(profile.id, { actionIds: ['grammar', 'polish'] })).toHaveLength(2)
+  })
+
   it('keeps legacy translation and explanation history', () => {
     const profile = db.createProfile('A')
     for (const actionId of ['translate-zh', 'explain', 'grammar', 'polish']) {

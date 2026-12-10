@@ -86,6 +86,22 @@ export interface RunResult {
   historyId: string | null
 }
 
+export interface SummaryIssue {
+  title: string
+  problem: string
+  examples: string[]
+  fix: string
+}
+
+export interface SummaryResult {
+  overall: string
+  issues: SummaryIssue[]
+  practice: string[]
+  model: string
+  entryCount: number
+  generatedAt: string
+}
+
 export interface IpcError {
   code: string
   message: string

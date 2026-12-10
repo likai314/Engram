@@ -20,14 +20,16 @@ import type {
   PopupOpenPayload,
   ProfileSettingsPatch,
   RunRequest,
-  RunResult
+  RunResult,
+  SummaryResult
 } from '../shared/types'
 import { captureSelection } from './capture'
 import {
   ACTIONS,
   DEFAULT_MENU_SHORTCUT,
   getAction,
-  isRecordedAction
+  isRecordedAction,
+  RECORDED_ACTION_IDS
 } from '../shared/actions'
 import { getDb, getDataDir, getBootstrap, getGlobalSettings, resolveApiConfig } from './storage'
 import {
@@ -40,7 +42,8 @@ import {
   updateGlobalSettings,
   updateProfileSettings
 } from './storage'
-import { buildMessages } from './prompts'
+import { buildMessages, buildSummaryMessages } from './prompts'
+import { parseSummaryReport } from './summary'
 import { streamCompletion } from './llm'
 import { AppError, toIpcError } from './errors'
 import { exportDataSchema } from './import-schema'
@@ -115,6 +118,7 @@ function requireProfile(profileId: string): void {
   if (!getDb().getProfile(profileId)) throw new AppError('PROFILE_NOT_FOUND', 'Profile not found')
 }
 
+const SUMMARY_HISTORY_LIMIT = 20
 const MAX_IMPORT_BYTES = 50 * 1024 * 1024
 
 function exportFileName(): string {
@@ -267,6 +271,51 @@ export function registerIpc(): void {
     requireProfile(profileId)
     getDb().deleteHistory(profileId, id)
     notifyHistoryChanged()
+  })
+
+  handle<SummaryResult>('summary:generate', async (_event, profileIdArg) => {
+    const profileId = asString(profileIdArg, 'profileId', 100)
+    requireProfile(profileId)
+
+    const entries = getDb().listHistory(profileId, {
+      limit: SUMMARY_HISTORY_LIMIT,
+      actionIds: [...RECORDED_ACTION_IDS]
+    })
+    if (entries.length === 0) {
+      throw new AppError('NO_HISTORY', 'No grammar or polish history yet')
+    }
+
+    const summary = buildSummaryMessages(entries)
+    const api = await resolveApiConfig(profileId)
+    const controller = new AbortController()
+    const text = await streamCompletion(api, summary.messages, controller.signal, () => {})
+
+    let report: ReturnType<typeof parseSummaryReport>
+    try {
+      report = parseSummaryReport(text)
+    } catch {
+      const retry = await streamCompletion(
+        api,
+        [
+          ...summary.messages,
+          {
+            role: 'user',
+            content:
+              '上次输出不是合法 JSON。请只返回符合要求的 JSON 对象，不要 Markdown、代码围栏或额外说明。'
+          }
+        ],
+        new AbortController().signal,
+        () => {}
+      )
+      report = parseSummaryReport(retry)
+    }
+
+    return {
+      ...report,
+      model: api.model,
+      entryCount: summary.included,
+      generatedAt: new Date().toISOString()
+    }
   })
 
   handle<RunResult>('llm:run', async (_event, requestArg) => {
