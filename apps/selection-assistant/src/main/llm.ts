@@ -31,6 +31,16 @@ function truncate(value: string, max = 400): string {
   return value.length > max ? `${value.slice(0, max)}…` : value
 }
 
+function networkDetail(error: TypeError): string {
+  const cause = error.cause
+  if (cause && typeof cause === 'object') {
+    const record = cause as { code?: unknown; message?: unknown }
+    if (typeof record.code === 'string' && record.code) return record.code
+    if (typeof record.message === 'string' && record.message) return record.message
+  }
+  return error.message
+}
+
 export async function streamCompletion(
   config: LlmConfig,
   messages: ChatMessage[],
@@ -124,7 +134,9 @@ export async function streamCompletion(
       throw new AppError('ABORTED', 'Request aborted')
     }
     if (error instanceof TypeError) {
-      throw new AppError('NETWORK_ERROR', error.message)
+      const detail = networkDetail(error)
+      console.warn(`[llm] network error: ${detail}`)
+      throw new AppError('NETWORK_ERROR', detail)
     }
     throw new AppError('LLM_ERROR', error instanceof Error ? error.message : 'Unknown LLM error')
   } finally {

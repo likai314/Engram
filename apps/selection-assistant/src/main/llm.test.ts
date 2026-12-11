@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { streamCompletion } from './llm'
 import type { ChatMessage } from './prompts'
 
@@ -80,5 +80,31 @@ describe('streamCompletion', () => {
         () => undefined
       )
     ).rejects.toMatchObject({ code: 'ABORTED' })
+  })
+
+  it('keeps the underlying DNS error code for diagnostics', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(
+      new TypeError('fetch failed', {
+        cause: Object.assign(new Error('getaddrinfo EAI_AGAIN api.deepseek.com'), {
+          code: 'EAI_AGAIN'
+        })
+      })
+    )
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+    try {
+      await expect(
+        streamCompletion(
+          { baseUrl, apiKey: 'test', model: 'mock' },
+          messages,
+          new AbortController().signal,
+          () => undefined
+        )
+      ).rejects.toMatchObject({ code: 'NETWORK_ERROR', message: 'EAI_AGAIN' })
+      expect(warnSpy).toHaveBeenCalledWith('[llm] network error: EAI_AGAIN')
+    } finally {
+      fetchSpy.mockRestore()
+      warnSpy.mockRestore()
+    }
   })
 })

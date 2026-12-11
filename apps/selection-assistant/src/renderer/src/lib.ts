@@ -24,7 +24,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   NOT_FOUND: '接口地址或模型名不对（404）。',
   RATE_LIMITED: '请求太频繁（429），稍后再试。',
   UPSTREAM_ERROR: '接口服务异常（5xx），稍后再试。',
-  NETWORK_ERROR: '连不上接口，检查网络和 Base URL。',
+  NETWORK_ERROR: '连不上接口，检查网络、DNS 或代理设置后重试。',
   TIMEOUT: '请求超时，稍后再试。',
   ABORTED: '已取消。',
   EMPTY_RESPONSE: '模型没有返回内容。',

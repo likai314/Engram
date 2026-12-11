@@ -90,6 +90,10 @@ Model:    mock
 API key:  test
 ```
 
+## Logs
+
+Chromium's native logs go to `logs/chromium.log` under the app's data directory (`%APPDATA%\Selection Assistant\logs`, or the legacy `Engram Selection Assistant` folder). This keeps harmless Windows network-service messages such as `DNS config watch failed` out of the `npm run dev` terminal; the app's own errors still print there. The file is truncated at startup when it grows past 5 MB. Set `SELECTION_ASSISTANT_CHROMIUM_LOG=stderr` before launching to send Chromium logs to the terminal instead.
+
 ## Data
 
 - Source mode stores data in `data/` inside this app directory. It is gitignored.
@@ -146,7 +150,7 @@ Selected text is sent only to the OpenAI-compatible endpoint configured in Setti
 ## Verification
 
 - `npm run typecheck` passes.
-- `npm test`: 54 tests pass.
+- `npm test`: 55 tests pass.
 - `npm run build` passes.
 - Headless smoke test: profile creation, API configuration, mock streaming, and history persistence.
 - Manual capture verification is still needed in Chrome/Edge, Teams, WeChat, Outlook, and VS Code chat.
