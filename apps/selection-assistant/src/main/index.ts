@@ -1,5 +1,5 @@
 import { app, dialog, Menu } from 'electron'
-import { existsSync, mkdirSync, statSync, truncateSync } from 'node:fs'
+import { existsSync, mkdirSync, truncateSync } from 'node:fs'
 import { join } from 'node:path'
 import { startInputHook, stopInputHook } from './capture'
 import { registerIpc } from './ipc'
@@ -17,10 +17,13 @@ if (existsSync(join(legacyUserData, 'Local State'))) {
   app.setPath('userData', legacyUserData)
 }
 
-// Chromium's network service logs "DNS config watch failed" on Windows when a
-// system DNS change cannot be watched. It is a harmless warning from Chromium,
-// but in a terminal it looks like the app failed. Keep Chromium's native log in
-// a file; the app's own console output still goes to the terminal.
+// Chromium's network service logs "DNS config watch failed" at ERROR level on
+// Windows when a system DNS change cannot be watched. It is a harmless warning,
+// but Chromium always mirrors ERROR-level native logs to stderr even when
+// logging to a file, so it still looks like an app failure in a terminal. Raise
+// Chromium's threshold to FATAL and keep fatal messages in a file; the app's
+// own console output still goes to the terminal. Set
+// SELECTION_ASSISTANT_CHROMIUM_LOG=stderr to restore verbose Chromium logs.
 function setupChromiumLogging(): void {
   if (process.env.SELECTION_ASSISTANT_CHROMIUM_LOG === 'stderr') return
 
@@ -28,11 +31,10 @@ function setupChromiumLogging(): void {
   const logFile = join(logDir, 'chromium.log')
   try {
     mkdirSync(logDir, { recursive: true })
-    if (existsSync(logFile) && statSync(logFile).size > 5 * 1024 * 1024) {
-      truncateSync(logFile, 0)
-    }
+    if (existsSync(logFile)) truncateSync(logFile, 0)
     app.commandLine.appendSwitch('enable-logging', 'file')
     app.commandLine.appendSwitch('log-file', logFile)
+    app.commandLine.appendSwitch('log-level', '3')
   } catch {
     // Fall back to Chromium's default logging if the file cannot be prepared.
   }

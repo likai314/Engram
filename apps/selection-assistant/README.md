@@ -92,7 +92,7 @@ API key:  test
 
 ## Logs
 
-Chromium's native logs go to `logs/chromium.log` under the app's data directory (`%APPDATA%\Selection Assistant\logs`, or the legacy `Engram Selection Assistant` folder). This keeps harmless Windows network-service messages such as `DNS config watch failed` out of the `npm run dev` terminal; the app's own errors still print there. The file is truncated at startup when it grows past 5 MB. Set `SELECTION_ASSISTANT_CHROMIUM_LOG=stderr` before launching to send Chromium logs to the terminal instead.
+Chromium's native log threshold is set to FATAL, so harmless Windows network-service errors such as `DNS config watch failed` (which Chromium would otherwise print to stderr even when logging to a file) do not appear in the `npm run dev` terminal. Fatal Chromium messages are written to `logs/chromium.log` under the app's data directory (`%APPDATA%\Selection Assistant\logs`, or the legacy `Engram Selection Assistant` folder); the file is cleared at each launch. The app's own errors still print to the terminal. Set `SELECTION_ASSISTANT_CHROMIUM_LOG=stderr` before launching to restore Chromium's default verbose logging in the terminal.
 
 ## Data
 
